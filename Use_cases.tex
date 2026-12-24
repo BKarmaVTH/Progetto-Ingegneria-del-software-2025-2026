@@ -1,0 +1,343 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------
+% Stile
+% ---------------------------------------------------------------
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{3em}
+
+% Stereotipi UML: \st{include} -> <<include>>
+\newcommand{\st}[1]{\guillemotleft#1\guillemotright}
+
+% Box (eliminabili/modificabili)
+\newtcolorbox{definizione}[1][]{colback=blue!4,colframe=blue!45!black,
+  fonttitle=\bfseries,title=Definizione,#1}
+\newtcolorbox{regola}[1][]{colback=green!5,colframe=green!40!black,
+  fonttitle=\bfseries,title=Regola pratica,#1}
+\newtcolorbox{errore}[1][]{colback=red!4,colframe=red!50!black,
+  fonttitle=\bfseries,title=Errore tipico,#1}
+
+% Codice Java
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!60!black},
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!25},
+  backgroundcolor=\color{black!2},
+  breaklines=true,
+  tabsize=2,
+  columns=fullflexible,
+  keepspaces=true
+}
+\lstset{style=java}
+
+\title{\textbf{Ingegneria del Software e UML 2}\\[4pt]
+\large Use cases}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Casi d'uso}
+
+\subsection{Casi d'uso relativi al responsabile}
+
+\begin{itemize}
+    \item \textbf{Inserisci dati iniziali}
+    \item \textbf{ID caso d'uso: UC-R01}
+    \item \textbf{Attori:} Responsabile di servizio
+    \item \textbf{Precondizioni:} Nessuna
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il responsabile inserisce i dati dell'utente
+        \item Il responsabile, se l'utente è un paziente, associa il medico di riferimento
+        \item Il sistema controlla la correttezza dei dati
+        \item Il sistema salva i dati e applica una funzione di hash alla password
+        \item Il sistema, se l'utente è un paziente, associa il medico di riferimento
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Salvataggio del nuovo utente nel database
+\end{itemize}
+
+
+
+\subsection{Casi d'uso relativi al Paziente}
+
+\begin{itemize}
+    \item \textbf{Login}
+    \item \textbf{ID caso d'uso: UC-P01}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere già presente all'interno del database
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente inserisce email e password e cerca di entrare nell'applicazione
+        \item Il sistema controlla se nel database l'email e password corrispondono
+        \item Se il sistema trova le rispettive corrispondenze, permette all'utente di entrare dandogli il ruolo di paziente, altrimenti non permette l'accesso all'utente e fornisce una notifica di errore
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se si riesce a fare l'accesso, il paziente è ufficialmente autenticato e ha l'accesso ai propri servizi, altrimenti rimane nella schermata di login e viene fatto apparire un messaggio di errore
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Inserimento valori di glicemia}
+    \item \textbf{ID caso d'uso: UC-P02}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema.
+        \item Il sistema mostra l'interfaccia base dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Inserisci glicemia"
+        \item Il paziente accede all'interfaccia per l'inserimento dei valori di glicemia relativi a un pasto (\textit{Colazione, pranzo o cena, prima o dopo pasto})
+        \item Il paziente inserisce i valori delle misurazioni delle glicemie richieste
+        \item Il paziente salva i valori.
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i valori inseriti sono validi, il sistema registra correttamente (\texttt{validi in che senso? se sono intorno al range? In caso contrario fa raise alert?})
+
+    \item \textbf{Estensioni:} \texttt{Modifica dei valori di glicemia:} Il paziente può modificare misurazioni della giornata odierna precedentemente inserite
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Contattare il medico via e-mail}
+    \item \textbf{ID caso d'uso: UC-P03}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema
+        \item Il sistema mostra l'interfaccia dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Contatta il medico"
+        \item Il sistema apre il client e-mail predefinito del dispositivo del paziente, già indirizzato al medico
+        \item Il paziente inserisce l'oggetto e il contenuto del messaggio
+        \item Il paziente invia l'email tramite il proprio gestore di posta
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} L'email viene inviata e gestita dal client di posta del paziente
+\end{itemize}
+
+
+\begin{itemize}
+    \item \textbf{Inserimento di un sintomo del diabete o concomitante}
+    \item \textbf{ID caso d'uso: UC-P04}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Inserisci sintomo"
+        \item Il sistema mostra l'interfaccia contenente l'elenco della tipologia di sintomo (\textit{Sintomo diabetico o sintomo concomitante})
+        \item Il paziente seleziona una tipologia di sintomo
+        \item Dopo aver selezionato la tipologia, il paziente accede all'interfaccia per l'inserimento di un nuovo sintomo (\textit{Sintomo diabetico o concomitante})
+        \item Il paziente inserisce informazioni nei vari campi
+        \item Il paziente conferma l'inserimento dei sintomi
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati inseriti sono validi, il sistema registra correttamente
+    \item \textbf{Estensioni:}
+    begin{itemize}
+        \item \texttt{Modifica di un sintomo:} Il paziente può aggiornare un sintomo esistente
+        \item \texttt{Eliminazione di un sintomo:} Il paziente può rimuovere un sintomo precedentemente inserito nella giornata odierna
+    \end{itemize}
+\end{itemize}
+
+
+\begin{itemize}
+    \item \textbf{Inserimento di una patologia concomitante}
+    \item \textbf{ID caso d'uso: UC-P05}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Inserimento patologia"
+        \item Il sistema mostra l'interfaccia contenente l'inserimento di una nuova patologia
+        \item Il paziente inserisce le informazioni nei vari campi
+        \item Il paziente conferma l'inserimento della patologia
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati inseriti sono validi, il sistema li registra correttamente
+    \item \textbf{Estensioni:}
+    begin{itemize}
+        \item \texttt{Modifica di una patologia:} Il paziente può aggiornare un patologia esistente
+        \item \texttt{Eliminazione di una patologia:} Il paziente può rimuovere una patologia precedentemente inserita nella giornata odierna
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Inserimento di terapia concomitante}
+    \item \textbf{ID caso d'uso: UC-P06}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Inserimento terapia concomitante"
+        \item Il sistema mostra l'interfaccia contenente l'inserimento della terapia concomitante
+        \item Il paziente inserisce le informazioni nei vari campi
+        \item Il paziente conferma l'inserimento della terapia concomitante
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati inseriti sono validi, il sistema li registra correttamente
+    \item \textbf{Estensioni:}
+    begin{itemize}
+        \item \texttt{Modifica di una terapia concomitante:} Il paziente può aggiornare una terapia concomitante esistente
+        \item \texttt{Eliminazione di una terapia concomitante:} Il paziente può rimuovere una terapia concomitante precedentemente inserita
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Inserimento assunzione insulina o farmaco}
+    \item \textbf{ID caso d'uso: UC-P07}
+    \item \textbf{Attori:} Paziente
+    \item \textbf{Precondizioni:} Il paziente deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai pazienti
+        \item Il paziente seleziona la sezione "Inserimento assunzione"
+        \item Il sistema mostra l'interfaccia contenente l'inserimento dell'assunzione del farmaco o insulina
+        \item Il paziente inserisce le informazioni nei vari campi
+        \item Il paziente conferma l'inserimento delle assunzioni di insulina o farmaco
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati inseriti sono validi, il sistema li registra correttamente
+
+\end{itemize}
+
+%\begin{itemize}
+%    \item \textbf{}
+%    \item \textbf{ID caso d'uso:}
+%    \item \textbf{Attori:}
+%    \item \textbf{Precondizioni:}
+%    \item \textbf{Flusso:}
+%    \begin{enumerate}
+%        \item
+%    \end{enumerate}
+%    \item \textbf{Postcondizioni:}
+%\end{itemize}
+
+\subsection{Casi d'uso relativi al Medico}
+
+\begin{itemize}
+    \item \textbf{Login}
+    \item \textbf{ID caso d'uso: UC-M01}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere già presente all'interno del database
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico inserisce email e password e cerca di entrare nell'applicazione
+        \item Il sistema controlla se nel database l'email e password corrispondono
+        \item Se il sistema trova le rispettive corrispondenze, permette all'utente di entrare dandogli il ruolo di medico, altrimenti non permette l'accesso all'utente e fornisce una notifica di errore
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se si riesce a fare l'accesso, il medico è ufficialmente autenticato e ha l'accesso ai propri servizi, altrimenti rimane nella schermata di login e viene fatto apparire un messaggio di errore
+
+\end{itemize}
+
+
+\begin{itemize}
+    \item \textbf{Inserisci terapia per paziente}
+    \item \textbf{ID caso d'uso: UC-M02}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici
+        \item Il medico seleziona la sezione "Inserisci terapia"
+        \item Il sistema mostra l'interfaccia contenente l'inserimento di una nuova terapia
+        \item Il medico inserisce le informazioni nei vari campi
+        \item Il medico conferma l'inserimento della nuova terapia
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati sono validi, la nuova terapia viene registrata correttamente
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Modifica terapia esistente}
+    \item \textbf{ID caso d'uso: UC-M03}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato, la terapia che si vuole modificare deve esistere
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici
+        \item Il medico seleziona la sezione "Modifica terapia"
+        \item Il sistema mostra l'interfaccia contenente tutte le terapie associate al paziente
+        \item Il medico seleziona la terapia da modificare
+        \item Il medico modifica la terapia da modificare
+        \item Il medico conferma la modifica della terapia esistente
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati sono validi, la terapia modificata viene registrata correttamente sostituendo la terapia iniziale
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Visualizza dati paziente}
+    \item \textbf{ID caso d'uso: UC-M04}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato e il paziente deve esistere nel DBMS
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici
+        \item Il medico seleziona la sezione "Pazienti in carico"
+        \item Il sistema mostra l'interfaccia contenente tutti i pazienti
+        \item Il medico seleziona il paziente di cui vuole visualizzare i dati
+        \item Il sistema recupera i dati del paziente e li mostra nell'interfaccia
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati sono presenti, il sistema li rappresenta in un grafico (\textit{O tabella})
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Visualizza cartella clinica paziente}
+    \item \textbf{ID caso d'uso: UC-M05}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato e il paziente deve esistere nel DBMS
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici
+        \item Il medico seleziona la sezione "Pazienti in carico"
+        \item Il sistema mostra l'interfaccia contenete tutti i pazienti
+        \item Il medico seleziona il paziente di cui vuole visualizzare la cartella clinica
+        \item Il sistema recupera la cartella clinica e li mostra nell'interfaccia
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati sono presenti, il sistema li rappresenta nell'interfaccia in una tabella
+    \item \textbf{Estensioni:} 
+    \begin{itemize}
+        \item \texttt{Inserimento informazioni cartella clinica:} Il medico può inserire nuove informazioni all'interno della cartella clinica del paziente
+        \item \texttt{Aggiornamento informazioni cartella clinica:} Il medico può modificare le informazioni presenti all'interno della cartella clinica del paziente
+    \end{itemize}
+
+\end{itemize}
+
+\subsection{Casi d'uso relativi a Tempo}
+
+\begin{itemize}
+    \item \textbf{Allerta paziente per mancanza dati per completamento}
+    \item \textbf{ID caso d'uso: UC-T01}
+    \item \textbf{Attori:} Tempo
+    \item \textbf{Precondizioni:} Il paziente deve aver omesso dei dati di inserimento
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il paziente 
+    \end{enumerate}
+    \item \textbf{Postcondizioni:}
+\end{itemize}

@@ -1,0 +1,1523 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------
+% Stile
+% ---------------------------------------------------------------
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{3em}
+
+% Stereotipi UML: \st{include} -> <<include>>
+\newcommand{\st}[1]{\guillemotleft#1\guillemotright}
+
+% Box (eliminabili/modificabili)
+\newtcolorbox{definizione}[1][]{colback=blue!4,colframe=blue!45!black,
+  fonttitle=\bfseries,title=Definizione,#1}
+\newtcolorbox{regola}[1][]{colback=green!5,colframe=green!40!black,
+  fonttitle=\bfseries,title=Regola pratica,#1}
+\newtcolorbox{errore}[1][]{colback=red!4,colframe=red!50!black,
+  fonttitle=\bfseries,title=Errore tipico,#1}
+
+% Codice Java
+\lstdefinestyle{java}{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!60!black},
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!25},
+  backgroundcolor=\color{black!2},
+  breaklines=true,
+  tabsize=2,
+  columns=fullflexible,
+  keepspaces=true
+}
+\lstset{style=java}
+
+\title{\textbf{Ingegneria del Software e UML 2}\\[4pt]
+\large Appunti operativi per costruire il progetto}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Mappa del progetto: dai requisiti al codice testato}
+%=====================================================================
+
+Ogni fase produce un \textbf{deliverable} (artefatto) che è l'input della fase
+successiva. La tabella è la scaletta da seguire per il progetto.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+\toprule
+Fase & Domanda & Deliverable / diagrammi \\
+\midrule
+Requisiti & \emph{Cosa} deve fare il sistema? &
+Documento dei requisiti (funzionali e non funzionali), glossario,
+use case diagram, descrizioni degli use case, screen mockup \\
+Analisi del dominio & Di quali concetti parla il problema? &
+Modello di dominio (class diagram concettuale), activity diagram dei processi \\
+Architettura (HLD) & Quali macro-componenti e come comunicano? &
+Stile architetturale, component diagram, package diagram, deployment diagram \\
+Design di dettaglio (LLD) & \emph{Come} è fatto ogni componente? &
+Class diagram software, sequence diagram, state machine, activity diagram
+delle operazioni, contratti (pre/post/invarianti) \\
+Codifica & Implementazione &
+Codice (Java), design pattern applicati, refactoring \\
+Testing & Funziona come richiesto? &
+Test plan, casi di test JUnit, test report \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{regola}
+I diagrammi devono essere \textbf{allineati} tra loro: ogni classe che compare in
+un sequence diagram deve esistere nel class diagram con le operazioni usate; ogni
+use case deve essere tracciabile fino al codice e ai test.
+\end{regola}
+
+\subsection{Scelta del modello di processo}
+\begin{itemize}
+  \item \textbf{Waterfall}: fasi in sequenza, adatto solo se i requisiti sono
+        chiari e stabili. Rigido, una sola consegna finale.
+  \item \textbf{V-model}: come waterfall, ma ogni fase di progetto ha la sua fase
+        di test (requisiti $\leftrightarrow$ acceptance test, HLD $\leftrightarrow$
+        system test, LLD $\leftrightarrow$ unit/integration test).
+  \item \textbf{Incrementale}: ogni release \emph{aggiunge} funzionalità.
+        \textbf{Iterativo}: ogni release \emph{raffina} tutte le funzionalità.
+        Per scegliere cosa mettere in una release: prima le funzionalità a più
+        alto rischio, oppure quelle con più valore per l'utente.
+  \item \textbf{Prototipazione}: prototipo (di solito usa e getta) per chiarire
+        requisiti vaghi.
+  \item \textbf{Spirale}: guidata dal rischio; ogni giro: planning
+        $\to$ risk analysis $\to$ engineering $\to$ valutazione del cliente.
+  \item \textbf{Unified Process (UP)}: guidato dagli use case, usa UML; fasi
+        Inception (fattibilità, requisiti essenziali), Elaboration (dominio,
+        use case, architettura), Construction (design, codice, test),
+        Transition (rilascio).
+  \item \textbf{Agili (XP)}: iterazioni brevi (2--4 settimane), KISS, refactoring
+        continuo, cliente disponibile, poca documentazione. Adatti a team piccoli
+        e requisiti che cambiano.
+\end{itemize}
+
+\begin{regola}
+Per un progetto d'esame in gruppo funziona bene un approccio
+\textbf{iterativo-incrementale}: requisiti e use case completi all'inizio, poi
+implementazione per incrementi (un gruppo di use case per volta) con test
+a ogni incremento.
+\end{regola}
+
+%=====================================================================
+\section{Requisiti}
+%=====================================================================
+
+\begin{definizione}
+Un \textbf{requisito} descrive una funzionalità che il sistema deve offrire o un
+vincolo a cui deve sottostare. Dice \textbf{cosa} fa il sistema, mai \emph{come}.
+\end{definizione}
+
+\subsection{Classificazioni}
+\paragraph{Per destinatario.}
+\begin{itemize}
+  \item \textbf{Requisiti utente} (\emph{definizione}): linguaggio naturale,
+        scritti per e con il cliente, valgono come contratto.
+  \item \textbf{Requisiti di sistema} (\emph{specifica}): dettagliati e precisi,
+        per gli sviluppatori; testo strutturato (form/template), UML o linguaggi
+        formali. Sono il punto di partenza del design. Ognuno deve rimandare al
+        requisito utente da cui deriva.
+\end{itemize}
+
+\paragraph{Per tipo.}
+\begin{itemize}
+  \item \textbf{Funzionali}: servizi che il sistema fornisce.
+        \emph{Es.}: ``il sistema permette di consultare il saldo''.
+  \item \textbf{Non funzionali}: vincoli su sistema e sviluppo.
+        \begin{itemize}
+          \item di \emph{prodotto}: prestazioni, memoria, usabilità, affidabilità,
+                sicurezza (\emph{es.} ``risposta entro 3 secondi'');
+          \item di \emph{processo}: linguaggi, piattaforme, strumenti, standard;
+          \item \emph{esterni}: legali, etici (\emph{es.} solo software non proprietario).
+        \end{itemize}
+\end{itemize}
+
+\subsection{Processo di Requirements Engineering}
+\begin{enumerate}
+  \item \textbf{Elicitation}: identificare gli stakeholder ed estrarre i bisogni
+        (interviste, osservazione, questionari, analisi dei concorrenti,
+        brainstorming, leggi e regolamenti).
+  \item \textbf{Analisi}: trovare requisiti mancanti, ambigui o in conflitto;
+        negoziare; assegnare le \textbf{priorità}.
+  \item \textbf{Stesura}: definizione (requisiti utente) e specifica (requisiti
+        di sistema).
+  \item \textbf{Validazione}: revisione da parte di persone non coinvolte nella
+        stesura (peer review), scrittura di casi di test dai requisiti, prototipo.
+  \item \textbf{Gestione}: richieste di modifica, \emph{impact analysis}
+        (cosa cambia se modifico un requisito?), allineamento con codice e test.
+\end{enumerate}
+
+\paragraph{Priorità MoSCoW.}
+\textbf{Must} (obbligatori), \textbf{Should} (desiderabili),
+\textbf{Could} (solo se avanza tempo). Servono a decidere cosa tagliare e cosa
+mettere in ogni incremento.
+
+\subsection{Proprietà di un buon requisito}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Valido/corretto & è davvero ciò che il cliente vuole \\
+Consistente & non contraddice altri requisiti \\
+Completo & copre tutti gli aspetti richiesti \\
+Realistico & realizzabile con le risorse disponibili \\
+Non ambiguo & una sola interpretazione (``reboot alle 12'': mezzogiorno o mezzanotte?) \\
+Verificabile & si può testare: ``immediatamente'' $\to$ ``entro 2 secondi'' \\
+Tracciabile & collegabile a design, codice e test (\textbf{matrice di tracciabilità}:
+              righe = requisiti, colonne = elementi di design/test) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{errore}
+\begin{itemize}[leftmargin=*]
+  \item Più requisiti scritti come uno solo, oppure funzionali e non funzionali
+        nella stessa frase.
+  \item Scelte di design mescolate ai requisiti.
+  \item Termini non definiti, assunzioni implicite, requisiti troppo generici o
+        troppo dettagliati.
+\end{itemize}
+\end{errore}
+
+\begin{regola}
+\begin{itemize}[leftmargin=*]
+  \item Numera ogni requisito (RF01, RNF01, \ldots) per poterlo tracciare.
+  \item Tieni un \textbf{glossario} (data dictionary) con termini di dominio e acronimi.
+  \item Nelle interviste metti in dubbio i quantificatori universali
+        (``tutti'', ``sempre'', ``ogni''): spesso nascondono eccezioni.
+\end{itemize}
+\end{regola}
+
+%=====================================================================
+\section{Use Case}
+%=====================================================================
+
+Gli use case esprimono i \textbf{requisiti funzionali dal punto di vista
+dell'utente}: il sistema è una scatola nera e si descrive lo scambio di messaggi
+tra attori e sistema. Sono la base per design, pianificazione dei rilasci e test.
+
+\subsection{Elementi}
+\begin{itemize}
+  \item \textbf{Attore}: un \emph{ruolo} (persona, sistema esterno, dispositivo)
+        che interagisce con il sistema. Una stessa persona può avere più ruoli.
+        \begin{itemize}
+          \item \emph{primario}: ottiene qualcosa dal sistema (\emph{es.} Cliente);
+          \item \emph{secondario}: fornisce un servizio al sistema (\emph{es.} PayPal).
+        \end{itemize}
+  \item \textbf{Use case}: un obiettivo dell'attore. È l'insieme degli
+        \textbf{scenari} (sequenze concrete di interazioni) che hanno lo stesso
+        scopo.
+  \item \textbf{Confine del sistema}: rettangolo attorno agli use case. Va
+        stabilito per primo: cosa sviluppiamo noi e cosa esiste già fuori.
+\end{itemize}
+
+\subsection{Use Case Diagram: notazione}
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Elemento} & \textbf{Notazione e significato} \\
+\midrule
+Attore & omino stilizzato con il nome sotto \\
+Use case & ovale con il nome \emph{dentro}, in UpperCamelCase, frase verbale
+           attiva (\texttt{OrdinaProdotto}) \\
+Associazione & linea continua attore--use case (partecipazione) \\
+Generalizzazione & freccia a punta vuota (triangolo) dal figlio al padre; vale tra
+                   attori e tra use case \\
+\st{include} & freccia tratteggiata dal base all'incluso \\
+\st{extend} & freccia tratteggiata dall'estensione al base \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Relazioni tra use case.}
+\begin{itemize}
+  \item \textbf{\st{include}}: comportamento comune riusato da più use case, o
+        scomposizione di uno use case complesso. Come una chiamata di funzione:
+        il base senza l'incluso è \emph{incompleto}. \emph{Es.}
+        \texttt{ControllaOrdine} \st{include} \texttt{Login}.
+  \item \textbf{\st{extend}}: comportamento \emph{opzionale}. Il base definisce un
+        \emph{extension point} e resta \emph{completo} anche senza l'estensione.
+        \emph{Es.} \texttt{EmettiMulta} estende \texttt{RestituisciLibro} al punto
+        \texttt{libroScaduto}.
+  \item \textbf{Generalizzazione}: il figlio è una variante più specifica; eredita
+        i passi, può aggiungerne e ridefinirne. \emph{Es.} \texttt{PagaConCarta}
+        specializza \texttt{Paga}.
+  \item \textbf{Gerarchie di attori}: \emph{es.} Cliente e Agente specializzano
+        Acquirente ed ereditano tutte le sue associazioni.
+\end{itemize}
+
+\subsection{Template di descrizione (Arlow \& Neustadt)}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Nome & obiettivo, frase verbale attiva in UpperCamelCase \\
+ID & numero progressivo \\
+Breve descrizione & un paragrafo con lo scopo \\
+Attori primari & chi avvia lo use case \\
+Attori secondari & chi serve per completarlo \\
+Precondizioni & stato del sistema richiesto prima \\
+Sequenza principale & passi numerati: \texttt{<n> Il <attore/sistema> <azione>} \\
+Postcondizioni & cosa è vero se termina con successo \\
+Sequenze alternative & elenco dei nomi degli scenari alternativi \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Costrutti nei passi.}
+\begin{itemize}
+  \item deviazione semplice: \textbf{Se \ldots\ Altrimenti \ldots} (passi 5, 5.1, 6, 6.1);
+  \item ripetizione: \textbf{Per ogni \ldots}, \textbf{Fintantoché \ldots};
+  \item deviazioni complesse (errori, annullamenti): scenari alternativi
+        separati, con ID \texttt{9.1}, \texttt{9.2}, \ldots\ e indicazione del
+        punto di partenza (``inizia dopo il passo 4'' oppure ``in qualunque
+        momento'').
+\end{itemize}
+
+\noindent\textbf{Esempio.}\par
+\begin{tcolorbox}[colback=white,colframe=black!30,fontupper=\small]
+\textbf{Use case:} CreaNuovoAccount \quad \textbf{ID:} 9\\
+\textbf{Breve descrizione:} il sistema crea un nuovo account per il cliente.\\
+\textbf{Attori primari:} Cliente \quad \textbf{Attori secondari:} nessuno\\
+\textbf{Precondizioni:} nessuna\\
+\textbf{Sequenza principale:}
+\begin{enumerate}[nosep]
+  \item Il cliente seleziona ``crea nuovo account''.
+  \item Il sistema chiede e-mail, password e conferma password.
+  \item Il cliente inserisce i dati e conferma.
+  \item Il sistema valida i dati.
+  \item Il sistema crea l'account.
+\end{enumerate}
+\textbf{Postcondizioni:} è stato creato un nuovo account.\\
+\textbf{Sequenze alternative:} EmailNonValida (9.1), PasswordNonValida (9.2), Annulla (9.3).
+\end{tcolorbox}
+
+\subsection{Screen mockup}
+Gli use case si completano con \textbf{schizzi dell'interfaccia} a un dato passo
+(su carta o con tool come Pencil). Migliorano molto la comprensione e aiutano a
+specificare la UI. In alternativa o in aggiunta: \textbf{storyboard}
+(rettangoli = schermate, frecce = navigazione), utile per le web app.
+
+\begin{errore}
+\begin{itemize}[leftmargin=*]
+  \item Descrivere la UI o il funzionamento interno (``il cliente preme il
+        pulsante OK'') invece dell'interazione (``il cliente conferma l'ordine'').
+  \item \textbf{Decomposizione funzionale}: use case di alto livello spezzati in
+        sotto-use case. Contano solo quelli al livello più basso.
+  \item Usare \st{extend} e generalizzazione quando non semplificano il modello.
+  \item Scenario principale più lungo di una pagina A4.
+  \item Nomi non in UpperCamelCase o non verbali, nomi fuori dall'ovale,
+        confine del sistema mancante.
+\end{itemize}
+\end{errore}
+
+%=====================================================================
+\section{Modello di dominio}
+%=====================================================================
+
+È un \textbf{class diagram in prospettiva concettuale}: un glossario visuale dei
+concetti importanti del dominio (non classi software). Si modellano solo i
+concetti rilevanti, con attributi essenziali e associazioni, \emph{senza}
+operazioni. Serve come vocabolario comune con il cliente e come punto di
+partenza per dare nome alle classi del design.
+
+\begin{regola}
+Procedura: individua i sostantivi negli use case e nel glossario $\to$ tieni
+quelli che sono concetti con dati propri $\to$ collega con associazioni e
+molteplicità $\to$ aggiungi solo gli attributi indispensabili.
+\end{regola}
+
+%=====================================================================
+\section{Architettura software (High Level Design)}
+%=====================================================================
+
+\begin{definizione}
+Il \textbf{design architetturale} individua le macro-componenti del sistema
+(sottosistemi, moduli, \emph{non} classi) e i connettori con cui comunicano.
+Si rappresenta con un diagramma a blocchi o, in UML, con il
+\textbf{component diagram}.
+\end{definizione}
+
+\subsection{Impatto sugli attributi di qualità}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Performance & poche comunicazioni, componenti a grana grossa \\
+Security & architettura a livelli, risorse critiche nei livelli interni \\
+Safety & funzioni critiche concentrate in pochi sottosistemi \\
+Availability & componenti ridondanti, fault tolerance \\
+Maintainability & componenti a grana fine, facilmente sostituibili \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Sono in conflitto (\emph{trade-off}): grana grossa migliora le performance ma
+peggiora la manutenibilità; i livelli migliorano la sicurezza ma aggiungono
+comunicazioni.
+
+\subsection{Stili architetturali}
+Uno stile è definito dal tipo di \textbf{componenti} (livelli, filtri,
+servizi, \ldots) e di \textbf{connettori} (chiamate, pipe, eventi, messaggi).
+I sistemi reali spesso combinano più stili.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.6cm} X X}
+\toprule
+Stile & Idea & Pro / Contro \\
+\midrule
+Layered (a livelli) & ogni livello usa solo i servizi del livello sottostante &
++ cambiare un livello tocca solo quello adiacente, livelli intercambiabili;
+-- può essere artificiale o lento, rischio di ``scorciatoie'' \\
+Repository & dati condivisi in un DB centrale, i sottosistemi non comunicano
+direttamente & + condivisione efficiente di molti dati, backup/sicurezza centralizzati;
+-- schema unico difficile da far evolvere e da distribuire \\
+Client-Server & server che offrono servizi, client che li richiedono in rete
+(request/response) & + scalabile, server riusabili; -- niente modello dati
+condiviso, gestione distribuita \\
+Two-tier / Three-tier & presentation, business logic e data logic su 2 o 3 livelli
+fisici (client, application server, DB server) & three-tier: client
+\emph{thin} (solo UI), logica separata e multi-utente \\
+Peer-to-peer & ogni nodo è sia client sia server & + scalabile, tollerante ai
+guasti (dati replicati) \\
+Pipe and Filter & filtri che trasformano dati, collegati da pipe
+(\texttt{cat f | grep x | sort}) & + riuso, intuitivo, parallelizzabile;
+-- inadatto a sistemi interattivi, costi di parsing \\
+Call-Return & un \texttt{main} controlla le subroutine, top-down & solo sistemi sequenziali \\
+Manager & un controllore avvia, ferma e coordina processi concorrenti &
+adatto a sistemi real-time (sensori/attuatori) \\
+Broadcast (publish-subscribe) & i componenti emettono eventi su un bus, chi è
+interessato reagisce & + facile aggiungere o sostituire componenti;
+-- non si sa se e quando l'evento è gestito, difficile da testare \\
+Microservizi & servizi piccoli e indipendenti per funzionalità, ognuno con il suo
+DB, comunicazione REST (HTTP per CRUD), API Gateway verso i client &
+alternativa al monolite; ogni servizio può usare un linguaggio diverso \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{regola}
+Per un'applicazione gestionale la scelta classica è a \textbf{tre livelli}:
+\textbf{Presentation} (GUI) $\to$ \textbf{Business logic} (dominio e servizi)
+$\to$ \textbf{Data logic} (persistenza/DB). Applica il principio della
+\emph{separation of concerns}: la GUI non contiene logica di business.
+\end{regola}
+
+%=====================================================================
+\section{Design delle componenti (Low Level Design)}
+%=====================================================================
+
+\subsection{Attività del design}
+\begin{enumerate}
+  \item design dell'architettura (componenti e connettori);
+  \item specifica astratta dei componenti;
+  \item design delle \textbf{interfacce} dei componenti;
+  \item design dei componenti (classi);
+  \item design delle strutture dati (\emph{es.} \texttt{ArrayList} o \texttt{LinkedList}?);
+  \item design degli algoritmi (\emph{es.} quale sort?).
+\end{enumerate}
+
+Il design è soprattutto \textbf{riuso} di soluzioni note: stili architetturali
+(livello alto), design pattern (livello medio), clonazione di codice esistente
+(livello basso).
+
+\subsection{Design by Contract}
+Ogni operazione ha un contratto tra \textbf{cliente} (chiamante) e
+\textbf{fornitore} (chi implementa):
+\begin{itemize}
+  \item \textbf{Precondizione}: cosa deve essere vero prima della chiamata.
+        La garantisce il \emph{cliente}.
+  \item \textbf{Postcondizione}: cosa è vero dopo l'esecuzione.
+        La garantisce il \emph{fornitore} (se la pre era vera).
+  \item \textbf{Invariante di classe}: vale per ogni oggetto ``in equilibrio''
+        (prima e dopo ogni operazione).
+\end{itemize}
+Se la pre è violata, l'errore è del chiamante; se post o invariante sono
+violate (con pre valida), l'errore è del fornitore. Così i controlli non vengono
+duplicati né dimenticati.
+
+\begin{lstlisting}
+class Account {
+  private int balance;
+  private List<Integer> deposits, withdraws;
+  // inv: balance >= 0 and
+  //      balance = sum(deposits) - sum(withdraws)
+
+  // pre:  value >= 0 and value <= balance
+  // post: balance = balance@pre - value
+  public void withdraw(int value) { ... }
+}
+\end{lstlisting}
+I contratti si possono scrivere in OCL (Object Constraint Language) e guidano
+codifica, documentazione e test black-box.
+
+\subsection{Progettazione degli algoritmi}
+Si sceglie un algoritmo noto, se esiste; altrimenti lo si sviluppa per
+\textbf{raffinamenti successivi} (\emph{stepwise refinement}) in pseudocodice
+(PDL) o con un activity diagram. Il PDL usa il vocabolario del linguaggio naturale
+e la sintassi di un linguaggio di programmazione.
+
+\subsection{Principi di buona progettazione}
+\begin{enumerate}
+  \item \textbf{Astrazione}: descrivere \emph{cosa} fa un modulo nascondendo i
+        dettagli. Può essere funzionale, sui dati (tipo definito dalle sue
+        operazioni, \emph{es.} \texttt{push/pop}) o sul controllo.
+  \item \textbf{Decomposizione}: dividere il problema in parti. Con troppi moduli
+        però cresce il costo di integrazione: serve un equilibrio.
+  \item \textbf{Modularità (separation of concerns)}: tenere separati gli aspetti
+        non correlati (\emph{es.} calcolo dei dati separato dalla presentazione,
+        base del pattern MVC).
+  \item \textbf{Alta coesione}: ogni modulo svolge un solo compito ben definito
+        (\emph{Single Responsibility Principle}). La coesione migliore è quella
+        \emph{funzionale}; la peggiore è quella ``di utilità'' (metodi
+        scollegati nella stessa classe).
+  \item \textbf{Basso accoppiamento}: ogni modulo dipende da pochi altri e in modo
+        debole.
+        \begin{itemize}
+          \item \emph{buono}: chiamata di metodi, uso di tipi, import;
+          \item \emph{cattivo}: \textbf{content coupling} (un modulo modifica i
+                dati interni di un altro, \emph{es.} campi \texttt{public static}
+                usati come parametri globali).
+        \end{itemize}
+  \item \textbf{Information hiding}: ogni modulo nasconde le sue decisioni di
+        design (algoritmi, strutture dati) dietro un'interfaccia. In OO: campi
+        \texttt{private} e accesso tramite metodi.
+  \item \textbf{Alto fan-in, basso fan-out}: fan-in = quanti moduli dipendono da
+        me (alto = buon riuso); fan-out = da quanti dipendo (alto = modulo che fa
+        troppo, va scomposto).
+  \item \textbf{Generalità}: moduli riusabili in più contesti (in tensione con
+        la semplicità).
+  \item \textbf{Semplicità (KISS)}: moduli, interfacce e comunicazioni il più
+        semplici possibile.
+\end{enumerate}
+
+\begin{errore}
+\textbf{God class} (o Blob): una classe che fa tutto. Sintomi: complessità
+ciclomatica alta, LCOM alta (bassa coesione). Va spezzata.
+\end{errore}
+
+\paragraph{Metriche.} Complessità ciclomatica (McCabe), \textbf{LCOM} (Lack of
+Cohesion of Methods: coppie di metodi che non condividono attributi meno coppie
+che li condividono; LCOM $>0$ indica una classe non coesa), ELOC per metodo.
+Tool: Stan4J.
+
+%=====================================================================
+\section{UML 2: panoramica}
+%=====================================================================
+
+UML è una famiglia di \textbf{notazioni grafiche} standard (OMG) per descrivere
+e progettare sistemi, in particolare object-oriented. Non è un metodo di sviluppo
+né un linguaggio di programmazione, e non è legato a un processo specifico.
+
+\paragraph{Modi d'uso.} \textbf{Abbozzo} (sketch, per comunicare: il più usato),
+\textbf{progetto dettagliato} (blueprint, da implementare), \textbf{linguaggio di
+programmazione} (modelli eseguibili, MDD).
+
+\paragraph{Prospettive.} \textbf{Concettuale}: gli elementi sono concetti del
+dominio. \textbf{Software}: gli elementi sono classi e oggetti del codice.
+Bisogna sempre sapere da quale prospettiva si legge un diagramma.
+
+\subsection{Quale diagramma per quale fase}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Requisiti & use case diagram, scenari, activity diagram (flusso degli use case),
+            system sequence diagram, modello di dominio \\
+Architettura & component diagram, package diagram, deployment diagram \\
+Design & class diagram, object diagram, sequence diagram, communication diagram,
+         state machine, activity diagram (operazioni e algoritmi) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+\multicolumn{2}{l}{\textbf{Modellazione statica} (struttura)} \\
+\midrule
+Class diagram & classi, attributi, operazioni, relazioni \\
+Object diagram & una configurazione di esempio di oggetti e link \\
+Component diagram & componenti e interfacce (architettura) \\
+Package diagram & raggruppamenti e dipendenze \\
+Deployment diagram & software sui nodi hardware \\
+\midrule
+\multicolumn{2}{l}{\textbf{Modellazione dinamica} (comportamento)} \\
+\midrule
+Use case diagram & funzionalità dal punto di vista dell'utente \\
+Sequence diagram & messaggi tra oggetti nel tempo \\
+Communication diagram & stessi messaggi, enfasi sui collegamenti \\
+State machine & stati di un oggetto e reazione agli eventi \\
+Activity diagram & flusso di azioni, anche in parallelo \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{regola}
+\begin{itemize}[leftmargin=*]
+  \item Qualunque informazione può essere omessa: l'assenza di un elemento non
+        dimostra che non esiste.
+  \item Meglio un diagramma chiaro e un po' ``illegale'' che uno formalmente
+        corretto ma illeggibile: la completezza è nemica della chiarezza.
+  \item Usa il sottoinsieme di UML che conosci bene.
+  \item UML si estende con i \textbf{profili}: stereotipi (\st{\ldots}), vincoli
+        aggiuntivi, semantica per domini specifici (\emph{es.} web app).
+\end{itemize}
+\end{regola}
+
+%=====================================================================
+\section{Class Diagram}
+%=====================================================================
+
+Descrive la \textbf{struttura statica}: classi, loro feature (attributi e
+operazioni) e relazioni (associazioni, aggregazione/composizione,
+generalizzazione, dipendenze).
+
+\subsection{Classe}
+Rettangolo diviso in tre parti: \textbf{nome} / \textbf{attributi} /
+\textbf{operazioni}. Le ultime due si possono omettere. Classi e operazioni
+\emph{astratte} sono in \emph{corsivo} o con \st{abstract}.
+
+\paragraph{Sintassi degli attributi.}
+\[
+\texttt{visibilità nome : tipo [molteplicità] = default \{proprietà\}}
+\]
+\emph{Es.} \texttt{- titolo : String [1] = "UML Distilled" \{readOnly\}}
+
+\paragraph{Sintassi delle operazioni.}
+\[
+\texttt{visibilità nome(direzione param : tipo = default, \ldots) : tipoRitorno \{proprietà\}}
+\]
+\emph{Es.} \texttt{+ saldo(data : Data) : Euro}.
+Direzione: \texttt{in} (default), \texttt{out}, \texttt{inout}.
+Le operazioni possono essere \emph{query} (senza side effect) o
+\emph{modificatori}.
+
+\begin{center}
+\begin{tabular}{cl}
+\toprule
+\textbf{Simbolo} & \textbf{Visibilità} \\
+\midrule
+\texttt{+} & pubblica \\
+\texttt{-} & privata \\
+\texttt{\#} & protetta (classe e sottoclassi) \\
+\texttt{\textasciitilde} & package \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Getter e setter di solito \textbf{non} si indicano.
+  \item Attributi e operazioni \textbf{statici} sono \underline{sottolineati}
+        (\emph{es.} i costruttori \texttt{create()}).
+  \item \textbf{Operazione} $\neq$ \textbf{metodo}: l'operazione è la
+        dichiarazione, il metodo è l'implementazione (si può scrivere in una nota).
+        Un'operazione astratta può avere più metodi nelle sottoclassi.
+  \item \textbf{\st{datatype}}: tipi i cui valori non hanno identità
+        (\texttt{Data}, \texttt{Euro}): due valori uguali sono la stessa cosa,
+        a differenza degli oggetti.
+  \item \textbf{Note}: rettangolo con l'angolo piegato, collegato da una linea
+        tratteggiata.
+\end{itemize}
+
+\subsection{Molteplicità}
+\begin{center}
+\begin{tabular}{cl}
+\toprule
+\texttt{1} & esattamente uno (default) \\
+\texttt{0..1} & al più uno \\
+\texttt{*} oppure \texttt{0..*} & zero o più \\
+\texttt{1..*} & almeno uno \\
+\texttt{n..m} & da $n$ a $m$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Con molteplicità $>1$ gli elementi sono un insieme; se ordinati si aggiunge
+\texttt{\{ordered\}}.
+
+\begin{errore}
+Nel class diagram UML la molteplicità si scrive \textbf{dalla parte opposta}
+rispetto ai diagrammi E-R: in \texttt{Persona 1 ---- 1..* Automobile} il
+\texttt{1..*} vicino ad Automobile significa ``una persona possiede almeno
+un'automobile''.
+\end{errore}
+
+\subsection{Relazioni: notazione}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l l X}
+\toprule
+Relazione & Notazione & Significato \\
+\midrule
+Associazione & linea continua & legame tra classi; può avere nome con verso di
+lettura ($\blacktriangleright$), ruoli e molteplicità \\
+Navigabilità & freccia aperta sulla linea & da quale lato si raggiunge
+l'altro oggetto (chi ha il riferimento) \\
+Aggregazione & rombo \emph{vuoto} sul lato del ``tutto'' & relazione tutto-parti
+debole (usala solo in prospettiva concettuale) \\
+Composizione & rombo \emph{pieno} sul lato del ``tutto'' & ``è composto di'':
+le parti non esistono senza il tutto e appartengono a un solo tutto \\
+Generalizzazione & freccia a triangolo vuoto verso la superclasse & ``è un'':
+il figlio eredita attributi, operazioni e associazioni \\
+Realizzazione & tratteggiata con triangolo vuoto verso l'interfaccia &
+la classe implementa l'interfaccia \\
+Dipendenza & tratteggiata con freccia aperta & se cambia il fornitore può
+cambiare il cliente \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Altri costrutti.}
+\begin{itemize}
+  \item \textbf{Associazione riflessiva}: una classe associata a sé stessa
+        (\emph{es.} Cartella contiene Cartella), con i ruoli agli estremi.
+  \item \textbf{Classe associativa}: proprietà che appartengono all'associazione
+        (\emph{es.} \texttt{voto} tra Studente e Esame). È difficile da
+        implementare: spesso conviene trasformarla in una classe normale.
+  \item \textbf{Attributo o associazione?} Per convenzione: attributi per tipi
+        primitivi e datatype; associazioni per tipi che sono classi del modello.
+  \item \textbf{Dipendenze}: nascono quando il cliente chiama operazioni del
+        fornitore, lo crea, lo usa come variabile locale o parametro. Mostra solo
+        quelle importanti; evita le dipendenze cicliche.
+\end{itemize}
+
+\subsection{Interfacce}
+Un'\textbf{interfaccia} è un'entità simile a una classe ma senza implementazione:
+solo operazioni pubbliche (\st{interface}). Una classe la \emph{fornisce}
+(la implementa) oppure la \emph{richiede} (ne ha bisogno per funzionare).
+
+\begin{itemize}
+  \item Notazione estesa: rettangolo \st{interface} + freccia di realizzazione.
+  \item Notazione \textbf{lollipop}: pallina = interfaccia fornita;
+        semicerchio (\emph{socket}) = interfaccia richiesta.
+  \item Perché usarle: si separa l'interfaccia dall'implementazione e si riduce
+        l'accoppiamento (\emph{es.} \texttt{List} invece di \texttt{ArrayList}:
+        si può cambiare implementazione senza toccare il cliente).
+\end{itemize}
+
+\paragraph{Vincoli.} Ciò che associazioni e molteplicità non riescono a esprimere
+si aggiunge tra \texttt{\{\ldots\}}, in linguaggio naturale oppure in
+\textbf{OCL} (basato sulla logica del primo ordine).
+
+\subsection{Da class diagram a Java}
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{UML} & \textbf{Java} \\
+\midrule
+associazione navigabile con molteplicità \texttt{1} & attributo del tipo della classe \\
+molteplicità \texttt{0..*} & \texttt{HashSet<T>} (nome al plurale) \\
+\texttt{0..*} \texttt{\{ordered\}} & \texttt{ArrayList<T>} o \texttt{LinkedList<T>} \\
+generalizzazione & \texttt{extends} \\
+realizzazione & \texttt{implements} \\
+statico (sottolineato) & \texttt{static} \\
+associazione bidirezionale & un riferimento su entrambi i lati da tenere
+\textbf{sincronizzati} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{lstlisting}
+// Libro 1 ---> 1 Descrizione ;  Libro 1 ---> 0..* CopiaLibro
+import java.util.HashSet;
+
+public class Libro {
+  private int numMatricola;
+  private String titolo, autore, editore;
+  private Descrizione descrizione;      // molteplicita' 1
+  private HashSet<CopiaLibro> copie;    // molteplicita' 0..*
+}
+
+// Associazione bidirezionale 1-1: va mantenuta coerente
+public class Man {
+  private Woman wife;
+  public void setWife(Woman w) {
+    this.wife = w;
+    if (w != null && w.getHusband() != this) w.setHusband(this);
+  }
+}
+\end{lstlisting}
+
+\subsection{Object Diagram}
+Mostra \textbf{una} configurazione possibile di oggetti (mentre il class diagram
+le descrive tutte). Oggetto: \underline{\texttt{nome : Classe}}
+(sottolineato), eventualmente con i valori degli attributi. I link sono istanze
+delle associazioni. Serve a chiarire class diagram complessi.
+
+%=====================================================================
+\section{Sequence Diagram e Communication Diagram}
+%=====================================================================
+
+I \textbf{diagrammi di interazione} mostrano come un gruppo di oggetti
+collabora scambiandosi messaggi (cioè chiamando operazioni). Perché un oggetto
+possa inviare un messaggio a un altro deve esistere una relazione tra loro
+(associazione, attributo, parametro).
+
+\subsection{Notazione}
+\begin{itemize}
+  \item \textbf{Partecipante}: rettangolo in alto (\texttt{nome : Classe}, anche
+        anonimo \texttt{: Classe}) con la sua \textbf{linea di vita}
+        tratteggiata verso il basso. Il tempo scorre dall'alto in basso.
+  \item \textbf{Barra di attivazione}: rettangolo sottile sulla linea di vita,
+        indica che l'oggetto sta eseguendo un'operazione.
+  \item \textbf{Messaggio sincrono}: freccia piena con punta piena (il mittente
+        attende). \textbf{Asincrono}: punta aperta (il mittente prosegue).
+  \item \textbf{Ritorno}: freccia tratteggiata, oppure valore scritto nel messaggio.
+  \item \textbf{Self-call}: freccia che torna sulla stessa linea di vita
+        (\texttt{this.metodo()}).
+  \item \textbf{Creazione}: messaggio \texttt{new} che punta al rettangolo del
+        nuovo oggetto. \textbf{Distruzione}: \texttt{X} in fondo alla linea di vita.
+\end{itemize}
+
+\paragraph{Sintassi dei messaggi.}
+\texttt{ritorno = messaggio(param : Tipo, \ldots) : TipoRitorno}.
+Sono valide tutte le forme ridotte: \texttt{getProduct},
+\texttt{d = getProduct(id)}, \texttt{d = getProduct(id : ItemID) : Product}.
+
+\subsection{Frame di interazione}
+Riquadro con \texttt{operatore [guardia]} nell'angolo:
+\begin{center}
+\begin{tabular}{>{\ttfamily}l l}
+\toprule
+loop & ciclo (\texttt{for}/\texttt{while}), \emph{es.} \texttt{loop [per ogni linea]} \\
+opt & eseguito solo se la guardia è vera (\texttt{if} senza \texttt{else}) \\
+alt & alternative separate da linea tratteggiata (\texttt{if-else}/\texttt{switch}) \\
+par & frammenti eseguiti in parallelo \\
+ref & riferimento a un altro sequence diagram (come una procedura) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{regola}
+I sequence diagram mostrano bene \emph{chi chiama chi}, non la logica di
+controllo. Se la logica è complessa usa pseudocodice o un sequence diagram per
+ogni scenario, invece di riempirli di frame.
+\end{regola}
+
+\subsection{Corrispondenza con il codice}
+\begin{lstlisting}
+public class Register {
+  private Sale s;
+  public Register() { s = new Sale(); }   // messaggio di creazione
+  public void doX() {
+    s.doA();          // messaggio Register -> Sale
+    s.doB();
+    s.doC(this);      // Sale ricevera' un riferimento a Register
+  }
+  public void doD() { ... }
+}
+public class Sale {
+  public void doC(Register reg) { reg.doD(); } // messaggio di ritorno a Register
+}
+\end{lstlisting}
+
+\subsection{System Sequence Diagram (SSD)}
+A livello di \textbf{requisiti}: un attore e il \texttt{:Sistema} visto come
+scatola nera, per uno scenario di uno use case. Stabilisce con precisione le
+operazioni di input (con parametri) e gli output del sistema. È il ponte tra
+use case e design (e da qui i contratti delle operazioni) ed è utile per i test.
+
+\subsection{Communication Diagram}
+Stesse informazioni del sequence diagram, ma con enfasi sui collegamenti tra
+oggetti: gli oggetti sono disposti liberamente, i link sono linee e i messaggi
+sono numerati. Usa la \textbf{numerazione annidata} (\texttt{1},
+\texttt{1.1}, \texttt{1.5.1}) per mostrare le chiamate interne.
+
+\subsection{Controllo centralizzato vs. distribuito}
+Esempio: \texttt{ordine.calcolaPrezzo()} = somma delle linee meno lo sconto del
+cliente.
+\begin{itemize}
+  \item \textbf{Centralizzato}: Ordine chiede i dati a Linea, Prodotto e Cliente e
+        calcola tutto da solo $\Rightarrow$ Ordine diventa una God class.
+  \item \textbf{Distribuito} (\emph{preferibile}): ogni oggetto calcola la sua
+        parte: \texttt{Linea.calcolaPrezzo()} e
+        \texttt{Cliente.getTotaleScontato(o)}.
+        Dati e logica stanno nella stessa classe: meno classi da modificare e
+        niente God class.
+\end{itemize}
+
+\begin{lstlisting}
+public class Ordine {
+  private HashSet<Linea> linee;
+  private Cliente cliente;
+  private Euro totale;
+  public Euro calcolaPrezzo() {
+    totale = 0;
+    for (Linea l : linee) totale = totale + l.calcolaPrezzo();
+    return cliente.getTotaleScontato(this);
+  }
+  public Euro getTotale() { return totale; }
+}
+public class Linea {
+  private Prodotto prodotto; private int quantita;
+  public Euro calcolaPrezzo() { return prodotto.getPrezzo(quantita); }
+}
+public class Cliente {
+  private int percSconto;
+  public Euro getTotaleScontato(Ordine o) {
+    Euro t = o.getTotale();
+    return t - t * percSconto / 100;
+  }
+}
+\end{lstlisting}
+
+%=====================================================================
+\section{State Machine Diagram}
+%=====================================================================
+
+Descrive come un'entità (classe, sistema, oggetto reale) \textbf{cambia stato in
+risposta agli eventi} durante il suo ciclo di vita. Lo stesso evento può
+produrre comportamenti diversi a seconda dello stato (\emph{es.}
+distributore: ``eroga'' funziona solo se il credito è sufficiente).
+
+\begin{regola}
+Usale solo per entità con una logica interna interessante: controllori,
+distributori automatici, workflow di documenti, ordini, GUI.
+\end{regola}
+
+\subsection{Notazione}
+\begin{itemize}
+  \item \textbf{Stato}: rettangolo con angoli arrotondati. Corrisponde a un
+        comportamento diverso rispetto agli eventi (più astratto della semplice
+        combinazione di valori dei campi).
+  \item \textbf{Pseudo-stato iniziale}: disco nero, uno solo per diagramma (o per
+        stato composito).
+  \item \textbf{Stato finale}: disco nero bordato, anche più di uno.
+  \item \textbf{Transizione}: freccia etichettata
+        \[ \texttt{evento [guardia] / attività} \]
+        Tutte le parti sono opzionali: senza guardia scatta sempre all'evento,
+        senza evento scatta subito, senza attività cambia solo stato.
+\end{itemize}
+
+\paragraph{Semantica.} Gli eventi entrano in una coda e sono processati uno alla
+volta (\emph{run-to-completion}). Se più transizioni sono abilitate ne scatta una
+sola, in modo non deterministico. Le attività possono usare solo attributi,
+operazioni e link dell'oggetto e i parametri dell'evento.
+
+\paragraph{Tipi di evento.}
+\begin{itemize}
+  \item ricezione di un messaggio (chiamata di operazione);
+  \item \textbf{cambiamento}: \texttt{when(saldo < 0)};
+  \item \textbf{temporale}: \texttt{after(2 min)}, \texttt{at(24:00)}.
+\end{itemize}
+
+\subsection{Attività interne}
+Nel secondo comparto dello stato:
+\begin{itemize}
+  \item \texttt{entry / \ldots}: eseguita quando si entra nello stato;
+  \item \texttt{exit / \ldots}: eseguita quando si esce;
+  \item \texttt{do / \ldots}: attività che dura nel tempo e può essere interrotta
+        da un evento (le altre sono istantanee);
+  \item \texttt{evento [guardia] / attività}: reazione senza cambiare stato.
+\end{itemize}
+Una \emph{self-transition} esegue \texttt{exit} ed \texttt{entry}; un'attività
+interna no.
+
+\subsection{Stati compositi}
+\begin{itemize}
+  \item Uno stato può contenere sotto-stati: riduce la complessità. Le transizioni
+        che escono dal bordo dello stato composito valgono per tutti i sotto-stati.
+  \item \textbf{Regioni ortogonali} (separate da linea tratteggiata): sotto-macchine
+        eseguite in \textbf{concorrenza}; l'oggetto è contemporaneamente in uno
+        stato per ciascuna regione (\emph{es.} ordine in ``controllo prodotti''
+        e ``controllo pagamento'').
+  \item \textbf{Entry/exit point}: punti di ingresso e uscita alternativi
+        dello stato composito.
+\end{itemize}
+
+\subsection{Implementazione in Java}
+Tre modi: \textbf{switch} (diretto ma difficile da mantenere),
+\textbf{State pattern} (elegante, vedi \S\ref{sec:state}), \textbf{tabella di
+stato} (sorgente, destinazione, evento, guardia, azione), eventualmente con
+generazione automatica del codice (tool SMC).
+
+\begin{lstlisting}
+public class CopiaLibro {
+  private static final int DISPONIBILE = 0, IN_PRESTITO = 1,
+                           IN_MANUTENZIONE = 2, ALIENATO = 3;
+  private int statoCorrente;
+  private boolean buonoStato;
+
+  public CopiaLibro() { statoCorrente = DISPONIBILE; buonoStato = true; }
+
+  public void prestito() {                   // evento
+    switch (statoCorrente) {
+      case DISPONIBILE: statoCorrente = IN_PRESTITO; break;
+      default: System.out.println("Prestito non possibile");
+    }
+  }
+  public void restituzione() {               // evento con due transizioni
+    switch (statoCorrente) {
+      case IN_PRESTITO:
+        if (buonoStato) statoCorrente = DISPONIBILE;      // [buona]
+        else            statoCorrente = IN_MANUTENZIONE;  // [cattiva]
+        break;
+      default: System.out.println("Restituzione non possibile");
+    }
+  }
+}
+\end{lstlisting}
+Regola di traduzione: un metodo per ogni \emph{evento}, un \texttt{case} per ogni
+\emph{stato sorgente}, un \texttt{if} per la \emph{guardia}, il corpo per
+l'\emph{attività} e l'assegnazione del nuovo stato.
+
+%=====================================================================
+\section{Activity Diagram}
+%=====================================================================
+
+Descrive \textbf{il flusso di azioni} di un'attività: un processo di business,
+il flusso di uno use case, un'operazione di una classe, un algoritmo. È simile a
+un flowchart ma supporta il \textbf{parallelismo}.
+
+\subsection{Semantica a token}
+I token sono ``pedine'' che percorrono il diagramma. Un'azione parte quando ha un
+token su \emph{tutti} gli archi in ingresso; quando termina mette un token su
+\emph{tutti} gli archi in uscita.
+
+\subsection{Nodi}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l l X}
+\toprule
+Nodo & Simbolo & Comportamento \\
+\midrule
+Iniziale & disco nero & genera un token; uno per diagramma \\
+Finale di attività & disco nero bordato & il primo raggiunto termina \emph{tutta} l'attività \\
+Finale di flusso & cerchio con X & termina solo quel flusso \\
+Azione & rettangolo arrotondato & unità di comportamento (testo, chiamata di
+operazione, codice); con il simbolo ``rastrello'' rimanda a un altro diagramma \\
+Decisione & rombo, 1 in / più out & il token va sull'uscita con guardia
+\texttt{[vera]}; nessuna vera = blocco \\
+Merge & rombo, più in / 1 out & riunisce flussi alternativi \\
+Fork & barra, 1 in / più out & duplica il token: flussi paralleli \\
+Join & barra, più in / 1 out & attende un token da \emph{tutti} gli ingressi \\
+Oggetto & rettangolo (o \emph{pin} sulle azioni) & oggetto in input/output,
+eventualmente con \texttt{[stato]} coerente con la state machine \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Altri elementi}
+\begin{itemize}
+  \item \textbf{Partizioni (swimlanes)}: corsie che indicano \emph{chi} esegue le
+        azioni (Cliente, Sistema, Magazzino, \ldots).
+  \item \textbf{Eventi}: invio (pentagono a punta, asincrono) e ricezione
+        (pentagono incavato, blocca finché arriva l'evento); eventi temporali
+        (clessidra).
+  \item \textbf{Parametri}: nodi oggetto sul bordo dell'attività.
+  \item \textbf{Regione interrompibile}: riquadro tratteggiato; se arriva
+        l'evento di interruzione mentre un token è dentro, si segue la freccia a
+        fulmine (\emph{es.} annullamento dell'ordine prima della spedizione).
+\end{itemize}
+
+\begin{regola}
+Per modellare uno use case: le azioni sono i passi; i ``Se/Altrimenti'' diventano
+nodi decisione/merge; i ``Fintantoché'' diventano cicli con decisione; usa le
+swimlane per separare attore e sistema.
+\end{regola}
+
+%=====================================================================
+\section{Component, Package e Deployment Diagram}
+%=====================================================================
+
+\subsection{Component Diagram (architettura)}
+\begin{definizione}
+Un \textbf{componente} è un'unità modulare con interfacce ben definite,
+sostituibile nel suo ambiente: una scatola nera definita solo dalle sue
+interfacce.
+\end{definizione}
+\begin{itemize}
+  \item Notazione: rettangolo con \st{component} (o icona), nome; stereotipi più
+        specifici: \st{subsystem}, \st{web service}, \st{microservice}.
+  \item Interfacce \textbf{fornite} (lollipop) e \textbf{richieste} (socket);
+        lollipop + socket uniti = i due componenti sono assemblati.
+  \item \textbf{Porta}: quadratino sul bordo che raggruppa interfacce coese.
+  \item \textbf{Vista interna}: struttura interna del componente (ricorsiva).
+  \item \textbf{Dipendenza} tratteggiata quando non si vogliono specificare le
+        interfacce.
+  \item Si usano i componenti e non le classi perché le classi sono a grana troppo
+        fine per una visione d'insieme.
+\end{itemize}
+
+\begin{regola}
+Struttura tipica di un gestionale: livello \emph{Presentation} (GUI)
+$\to$ interfacce \texttt{GestoreClienti}, \texttt{GestoreOrdini},
+\texttt{GestoreProdotti} $\to$ livello \emph{Business logic} (dominio + servizi)
+$\to$ livello \emph{Data/Utilities} (\texttt{java.sql}, librerie).
+\end{regola}
+
+\subsection{Deployment Diagram (hardware + software)}
+\begin{itemize}
+  \item \textbf{Nodo}: cubo 3D; \st{device} (PC, server) o
+        \st{executionEnvironment} (browser, JVM, container Docker,
+        application server). I nodi si possono annidare.
+  \item \textbf{Connessione}: linea tra nodi con il protocollo (\emph{es.} TCP/IP, HTTP).
+  \item \textbf{Artefatto}: entità fisica (\texttt{.jar}, eseguibile, script,
+        pagina HTML, tabella DB) dislocata su un nodo.
+  \item \textbf{\st{manifest}}: l'artefatto è la realizzazione fisica di un
+        componente (entità logica).
+  \item \textbf{Tagged value}: \texttt{\{OS=Linux\}}, \texttt{\{type=PC\}}.
+\end{itemize}
+Component e deployment diagram si possono combinare mostrando i componenti
+dentro i nodi.
+
+\subsection{Package Diagram}
+\begin{itemize}
+  \item Un \textbf{package} raggruppa elementi UML (classi, use case, \ldots) e
+        sotto-package; definisce un \textbf{namespace}. Nome qualificato:
+        \texttt{Sistema::Dati::Cliente}.
+  \item Visibilità degli elementi: \texttt{+} (fa parte dell'interfaccia del
+        package) e \texttt{-}.
+  \item \textbf{Dipendenza tra package}: se \texttt{A} dipende da \texttt{B}
+        esiste almeno una classe di \texttt{A} che dipende da una classe
+        (visibile) di \texttt{B}.
+\end{itemize}
+
+\begin{regola}
+Come dividere le classi in package:
+\begin{itemize}[leftmargin=*]
+  \item alta coesione e basso accoppiamento;
+  \item \textbf{Common Reuse Principle}: in un package metti classi che si
+        riusano insieme;
+  \item \textbf{Acyclic Dependency Principle}: nessun ciclo tra package
+        (si risolvono fondendo i package o spostando le classi che creano il
+        ciclo in un nuovo package);
+  \item attenzione ai package con molte dipendenze entranti: una modifica
+        si propaga a cascata.
+\end{itemize}
+\end{regola}
+
+%=====================================================================
+\section{Design Pattern}
+%=====================================================================
+
+\begin{definizione}
+Un \textbf{design pattern} è una soluzione collaudata e con un nome a un problema
+ricorrente di design OO. Si descrive con: \textbf{Nome}, \textbf{Problema}
+(quando usarlo), \textbf{Soluzione} (classi, relazioni, responsabilità),
+\textbf{Conseguenze} (pro e contro). È uno schema da adattare, non codice da
+copiare.
+\end{definizione}
+
+\paragraph{Pattern, librerie e framework.}
+\begin{itemize}
+  \item \textbf{Libreria}: il tuo codice chiama la libreria.
+  \item \textbf{Framework}: il framework chiama il tuo codice (\emph{inversione
+        del controllo}: ``riempi i buchi''). \emph{Es.} Spring, Hibernate.
+  \item \textbf{Pattern}: più astratto e più piccolo, non legato a un dominio.
+\end{itemize}
+
+\paragraph{Catalogo GoF (23 pattern).}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Creazionali & Abstract Factory, Factory Method, Builder, Prototype, Singleton \\
+Strutturali & Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy \\
+Comportamentali & Template Method, Observer, State, Strategy, Command, Iterator,
+Mediator, Memento, Chain of Responsibility, Interpreter, Visitor \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{GRASP Creator}
+Chi deve creare gli oggetti di tipo \texttt{A}? La classe \texttt{B} se (più
+condizioni valgono, meglio è): \texttt{B} contiene o aggrega oggetti
+\texttt{A}; \texttt{B} usa strettamente \texttt{A}; \texttt{B} ha i dati per
+inizializzare \texttt{A}. Se la creazione è complessa o va separata dalla logica
+applicativa si usa una \textbf{Factory}.
+
+\subsection{Abstract Factory (creazionale)}
+\textbf{Problema}: creare \emph{famiglie} di oggetti correlati (\emph{es.} widget
+\texttt{Window1} con \texttt{ScrollBar1}, oppure \texttt{Window2} con \texttt{ScrollBar2})
+senza che il client conosca le classi concrete e senza mescolare famiglie.\\
+\textbf{Soluzione}: un'interfaccia \texttt{AbstractFactory} con un metodo
+\texttt{createX()} per prodotto; una factory concreta per famiglia; il client usa
+solo tipi astratti.
+\begin{lstlisting}
+interface GUIFactory { Window createWindow(); ScrollBar createScrollBar(); }
+class Factory1 implements GUIFactory {
+  public Window createWindow()       { return new Window1(); }
+  public ScrollBar createScrollBar() { return new ScrollBar1(); }
+}
+// Client: conosce solo le astrazioni
+GUIFactory f = new Factory1();     // unica riga da cambiare per cambiare famiglia
+Window w = f.createWindow();
+ScrollBar s = f.createScrollBar();
+\end{lstlisting}
+\textbf{Conseguenze}: isola le classi concrete, cambio di famiglia immediato,
+coerenza tra prodotti; però aggiungere un \emph{nuovo tipo di prodotto} richiede
+di modificare l'interfaccia e tutte le factory.
+
+\subsection{Adapter (strutturale)}
+\textbf{Problema}: usare una classe esistente (che non possiamo modificare) la cui
+interfaccia non è quella attesa dal client.\\
+\textbf{Soluzione (object adapter)}: una classe che implementa l'interfaccia
+attesa e \emph{delega} all'oggetto adattato. (Il \emph{class adapter} usa invece
+l'ereditarietà.)
+\begin{lstlisting}
+// Figura e' l'interfaccia attesa; Circle e' la classe esistente
+class Cerchio extends Figura {
+  private Circle circle = new Circle();
+  public void display() { circle.displayIt(); }
+  public void riempi()  { circle.fill(colore); }
+}
+\end{lstlisting}
+
+\subsection{Facade (strutturale)}
+\textbf{Problema}: un sottosistema con molte classi e interfacce complesse.\\
+\textbf{Soluzione}: una classe che offre un'interfaccia unica e semplice e
+coordina internamente le classi del sottosistema.
+\begin{lstlisting}
+class Compiler {   // facade
+  public void compile(String src) {
+    Tokens t = new LexicalAnalyzer().analyze(src);
+    Tree   a = new SyntaxAnalyzer().parse(t);
+    new SemanticAnalyzer().check(a);
+    new CodeGenerator().generate(a);
+  }
+}
+\end{lstlisting}
+\textbf{Conseguenze}: basso accoppiamento tra client e sottosistema; il client può
+comunque usare direttamente le classi interne. Facade \emph{semplifica}
+un'interfaccia, Adapter la \emph{converte}.
+
+\subsection{Template Method (comportamentale)}
+\textbf{Problema}: un algoritmo con una parte fissa e alcuni passi variabili,
+senza duplicare la parte fissa.\\
+\textbf{Soluzione}: una classe astratta con il metodo \emph{template} (lo
+scheletro, \texttt{final}) che chiama operazioni \emph{primitive} astratte,
+implementate dalle sottoclassi. È inversione del controllo (``Hollywood
+principle'': non chiamarci, ti chiamiamo noi).
+\begin{lstlisting}
+abstract class AbstractLogon {
+  public final void logon() {
+    String[] cred = chiediCredenziali();          // parte fissa
+    mostraAnimazione();                           // parte fissa
+    Object token = authenticate(cred[0], cred[1]); // parte variabile
+    notifyAuth(token);                            // parte variabile
+  }
+  protected abstract Object authenticate(String user, String pwd);
+  protected abstract void notifyAuth(Object token);
+}
+class Logon extends AbstractLogon { /* implementa i due passi */ }
+\end{lstlisting}
+
+\subsection{Observer (comportamentale)}
+\textbf{Problema}: quando un oggetto cambia stato, un numero variabile di altri
+oggetti deve essere avvisato, senza accoppiamento forte e senza polling. È la
+base di MVC (un modello con più viste).\\
+\textbf{Soluzione}: il \emph{Subject} tiene una lista di \emph{Observer}
+registrati (\texttt{attach}/\texttt{detach}); a ogni cambio di stato chiama
+\texttt{notify()}, che invoca \texttt{update()} su tutti; ogni observer decide se
+leggere lo stato con \texttt{getState()}.
+\begin{lstlisting}
+interface Observer { void update(); }
+
+abstract class Subject {
+  private List<Observer> observers = new ArrayList<>();
+  public void attach(Observer o) { observers.add(o); }
+  public void detach(Observer o) { observers.remove(o); }
+  protected void notifyObservers() { for (Observer o : observers) o.update(); }
+}
+class Foglio extends Subject {
+  private int[] dati;
+  public int[] getState() { return dati; }
+  public void setState(int[] d) { dati = d; notifyObservers(); }
+}
+class Grafico implements Observer {
+  private Foglio subject;
+  public void update() { disegna(subject.getState()); }
+}
+\end{lstlisting}
+\textbf{Conseguenze}: accoppiamento lasco, comunicazione broadcast; rischio di
+aggiornamenti a cascata inattesi.
+
+\subsection{State (comportamentale)}\label{sec:state}
+\textbf{Problema}: un oggetto cambia comportamento in base al suo stato
+(state machine); la soluzione con switch diventa piena di \texttt{if} e difficile
+da estendere.\\
+\textbf{Soluzione}: una gerarchia di classi, una per stato; il contesto delega
+allo stato corrente; le transizioni cambiano l'oggetto stato.
+\begin{lstlisting}
+class VendingMachine {                 // Contesto
+  private VendingState state = new Ready(this);
+  void setState(VendingState s) { state = s; }
+  public void pay(int money) { state.pay(money); }
+  public void choose(int id) { state.choose(id); }
+  public void dispense()     { state.dispense(); }
+}
+abstract class VendingState {          // default: evento non ammesso
+  protected VendingMachine vm;
+  VendingState(VendingMachine vm) { this.vm = vm; }
+  void pay(int m)    { System.out.println("Operazione non possibile"); }
+  void choose(int i) { System.out.println("Operazione non possibile"); }
+  void dispense()    { System.out.println("Operazione non possibile"); }
+}
+class Ready extends VendingState {
+  Ready(VendingMachine vm) { super(vm); }
+  void pay(int m) { /* aggiorna credito */ vm.setState(new Paid(vm)); }
+}
+class Paid extends VendingState {
+  Paid(VendingMachine vm) { super(vm); }
+  void choose(int i) { vm.setState(new Chosen(vm)); }
+}
+class Chosen extends VendingState {
+  Chosen(VendingMachine vm) { super(vm); }
+  void dispense() { /* eroga */ vm.setState(new Ready(vm)); }
+}
+\end{lstlisting}
+\textbf{Conseguenze}: il comportamento di ogni stato è in una sola classe, è facile
+aggiungere stati; aumenta il numero di classi.
+
+%=====================================================================
+\section{Refactoring}
+%=====================================================================
+
+\begin{definizione}
+Il \textbf{refactoring} è una ristrutturazione del codice che ne cambia la
+\emph{struttura} senza cambiarne il \emph{comportamento}, per renderlo più
+leggibile, semplice, testabile e manutenibile. Non è correggere bug, cambiare
+linguaggio o piattaforma, né stravolgere il design.
+\end{definizione}
+
+\paragraph{Quando.} Continuamente durante lo sviluppo (non pianificato a blocchi):
+prima di aggiungere una funzionalità, quando si corregge un bug, quando si
+trova un \emph{code smell}.
+
+\paragraph{Il ritmo del refactoring.}
+\begin{enumerate}[nosep]
+  \item individua un code smell;
+  \item applica una \emph{piccola} modifica seguendo il catalogo;
+  \item compila;
+  \item esegui i test.
+\end{enumerate}
+Senza test automatici non si può fare refactoring in sicurezza.
+
+\subsection{Code smell}
+Indicatori (non certezze) di problemi:
+\begin{itemize}
+  \item \emph{troppo codice}: long method, large class (God class), codice
+        duplicato (cloni), dead code, lunga lista di parametri;
+  \item \emph{troppo poco}: classi quasi vuote, \textbf{data class} (solo campi e
+        getter/setter, alto accoppiamento), \texttt{catch} vuoti;
+  \item \emph{altro}: commenti eccessivi, catene di messaggi
+        (\texttt{a.getB().getC().fai()}).
+\end{itemize}
+Gli strumenti (Stan4J, JDeodorant) li segnalano con soglie sulle metriche.
+
+\subsection{Catalogo essenziale}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Rename method/class & nomi più chiari (meglio con il tool dell'IDE) \\
+Extract method & un blocco di istruzioni diventa un metodo privato (elimina i cloni) \\
+Move method / Move field & sposta un metodo nella classe di cui usa più dati \\
+Extract class & divide una God class spostando attributi e metodi in una nuova classe \\
+Extract interface & ricava un'interfaccia dai metodi di una classe \\
+Pull up & sposta attributi/metodi comuni nella superclasse \\
+Replace temp with query & una variabile locale diventa un metodo query \\
+Replace parameter with method & il metodo calcola da sé un valore invece di riceverlo \\
+Replace inheritance with delegation & se la sottoclasse usa solo parte della
+superclasse (\emph{es.} \texttt{Stack} che contiene un \texttt{Vector} invece di
+estenderlo) \\
+Replace conditional with polymorphism & uno \texttt{switch} sul tipo diventa una
+gerarchia con metodo ridefinito (porta allo State pattern) \\
+Separate domain from presentation & separa la logica di business dalla GUI \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Esempio completo}
+\begin{lstlisting}
+// PRIMA
+public double getPrice() {
+  int basePrice = _quantity * _itemPrice;
+  int discountLevel;
+  if (_quantity > 100) discountLevel = 2; else discountLevel = 1;
+  return discountedPrice(basePrice, discountLevel);
+}
+private double discountedPrice(int basePrice, int discountLevel) {
+  if (discountLevel == 2) return basePrice * 0.1;
+  else return basePrice * 0.5;
+}
+
+// DOPO: Extract Method + Replace Parameter with Method + Replace Temp with Query
+public double getPrice() { return discountedPrice(); }
+private int getDiscountLevel() { return (_quantity > 100) ? 2 : 1; }
+private double getBasePrice()  { return _quantity * _itemPrice; }
+private double discountedPrice() {
+  if (getDiscountLevel() == 2) return getBasePrice() * 0.1;
+  else return getBasePrice() * 0.5;
+}
+\end{lstlisting}
+Metodi piccoli, senza parametri né duplicazioni: più facili da capire e modificare.
+
+%=====================================================================
+\section{Testing}
+%=====================================================================
+
+\subsection{Terminologia}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Errore & sbaglio umano dello sviluppatore (di battitura o concettuale) \\
+Fault (bug) & difetto nel codice causato dall'errore (\texttt{y = x * x}
+              invece di \texttt{y = 2 * x}) \\
+Failure & comportamento osservabile sbagliato quando il fault viene eseguito
+          (\texttt{reDouble(3)} restituisce 9 invece di 6) \\
+Testing & eseguire il sistema (SUT) con lo scopo di trovare failure \\
+Debugging & trovare il fault (\emph{fault localization}) e rimuoverlo (\emph{bug fix}) \\
+Test case & input + precondizioni + output atteso, per un obiettivo preciso \\
+Test suite & collezione di test case \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Catena causale: errore $\to$ fault $\to$ failure. Un fault può restare nascosto
+finché un input non esegue l'istruzione che lo contiene. Il testing esaustivo è
+impossibile: bisogna scegliere \textbf{input buoni}, cioè con alta probabilità di
+rivelare fault.
+
+\subsection{Approcci}
+\begin{itemize}
+  \item \textbf{White-box (strutturale)}: basato sul codice. \emph{Es.}
+        \emph{statement coverage}: ogni istruzione eseguita almeno una volta.
+  \item \textbf{Black-box (funzionale)}: basato su requisiti e specifiche
+        (use case, contratti), senza guardare il codice.
+\end{itemize}
+Sono complementari.
+
+\subsection{Livelli}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}l X}
+\toprule
+Unità & la singola classe/metodo, isolata dal resto (stub, mock), di solito
+        white-box, fatta dallo sviluppatore \\
+Integrazione & moduli testati insieme: si verificano le interfacce (ordine dei
+               parametri, precondizioni, protocolli) \\
+Sistema & il sistema completo rispetto ai requisiti, anche non funzionali
+          (performance, usabilità, sicurezza); \emph{acceptance test} con il
+          cliente; di solito black-box \\
+Regressione & dopo ogni modifica si riesegue la test suite per verificare che non
+              ci siano effetti collaterali \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{JUnit 5}
+Framework per test automatici in Java: si scrivono classi di test (una per ogni
+classe del progetto, \emph{es.} \texttt{Stack} $\to$ \texttt{StackTest}) con metodi
+annotati \texttt{@Test}. Il runner segnala \emph{pass} (barra verde) o
+\emph{fail} (barra rossa).
+
+\begin{lstlisting}
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+public class StackTest {
+  private Stack aStack;
+
+  @BeforeEach                       // eseguito prima di OGNI test
+  void setUp() { aStack = new Stack(); }
+
+  @Test                             // un concetto per test
+  void testStackVuoto() {
+    assertTrue(aStack.isEmpty(), "lo stack deve essere vuoto");
+    aStack.push(10);
+    assertFalse(aStack.isEmpty());
+  }
+
+  @Test
+  void testPushPop() {
+    aStack.push(10);
+    aStack.push(-4);
+    assertEquals(-4, aStack.pop(), "pop() error");  // (atteso, effettivo)
+    assertEquals(10, aStack.pop());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {1, 5, -3})
+  void testPushParam(int v) { aStack.push(v); assertEquals(v, aStack.pop()); }
+}
+\end{lstlisting}
+
+\paragraph{Annotazioni.} \texttt{@Test}; \texttt{@BeforeEach}/\texttt{@AfterEach}
+(prima/dopo ogni test); \texttt{@BeforeAll}/\texttt{@AfterAll} (una volta per la
+classe); \texttt{@ParameterizedTest} con \texttt{@ValueSource}.
+
+\paragraph{Asserzioni.}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+\toprule
+assertTrue(cond, msg) & condizione booleana vera \\
+assertEquals(exp, act, msg) & uguaglianza (per oggetti usa \texttt{equals}) \\
+assertEquals(exp, act, delta) & per \texttt{float}/\texttt{double}, con tolleranza \\
+assertArrayEquals(exp, act) & confronta il contenuto degli array \\
+assertSame / assertNotSame & stesso riferimento \\
+assertNotNull(obj) & oggetto non nullo \\
+fail(msg) & fa fallire subito il test \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Alla prima asserzione falsa il test si ferma e stampa il messaggio.
+\textbf{Failure} = asserzione non soddisfatta; \textbf{Error} = eccezione a
+run-time nel codice testato.
+
+\begin{regola}
+\begin{itemize}[leftmargin=*]
+  \item Un test verifica \emph{una cosa sola} (test coesi).
+  \item L'inizializzazione comune va in \texttt{@BeforeEach}, non duplicata.
+  \item Ricava i test black-box dagli scenari degli use case (principale e
+        alternativi) e dai contratti (pre/post).
+\end{itemize}
+\end{regola}
+
+%=====================================================================
+\section{Checklist finale del progetto}
+%=====================================================================
+
+\begin{enumerate}
+  \item[$\square$] Documento dei requisiti: funzionali e non funzionali numerati,
+        priorità MoSCoW, glossario.
+  \item[$\square$] Use case diagram con confine del sistema, attori, relazioni
+        \st{include}/\st{extend} solo dove servono.
+  \item[$\square$] Descrizione di ogni use case con il template (scenario
+        principale e alternativi) + screen mockup.
+  \item[$\square$] Modello di dominio (class diagram concettuale).
+  \item[$\square$] Activity diagram per i flussi o processi più complessi.
+  \item[$\square$] Architettura: stile scelto e motivato, component diagram,
+        package diagram senza cicli, deployment diagram.
+  \item[$\square$] Class diagram di design con visibilità, tipi, molteplicità,
+        interfacce, coerente con il codice.
+  \item[$\square$] Sequence diagram per gli use case principali, coerenti con il
+        class diagram (controllo distribuito).
+  \item[$\square$] State machine per le classi con comportamento dipendente dallo
+        stato, implementate con switch o State pattern.
+  \item[$\square$] Design pattern usati e motivati (dove e perché).
+  \item[$\square$] Codice: alta coesione, basso accoppiamento, campi privati,
+        nessuna God class, refactoring dei code smell.
+  \item[$\square$] Test JUnit di unità ed esecuzione della suite a ogni modifica
+        (regressione); tracciabilità requisito $\to$ test.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,671 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\emergencystretch}{3em}
+
+% Etichetta di un campo del requisito
+\newcommand{\campo}[1]{\texttt{#1}:}
+% Rimando a un'ipotesi
+\newcommand{\ip}[1]{\textit{(ipotesi #1)}}
+
+\title{Sistema di telemedicina per pazienti diabetici\\\large Requisiti (versione di confronto)}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+%=====================================================================
+\section{Attori}
+%=====================================================================
+\begin{itemize}
+  \item \textbf{Paziente}: persona con diabete di tipo 2 seguita dal servizio.
+  \item \textbf{Diabetologo} (medico): specialista che prescrive le terapie e
+        segue i pazienti.
+  \item \textbf{Responsabile del servizio}: registra pazienti e diabetologi.
+  \item \textbf{Servizio di posta elettronica} (attore secondario): sistema
+        esterno usato per inviare le e-mail.
+\end{itemize}
+
+%=====================================================================
+\section{Glossario}
+%=====================================================================
+\begin{description}
+  \item[Rilevazione] misura della glicemia (mg/dL) fatta dal paziente, associata
+        a un pasto e a un momento (prima/dopo).
+  \item[Intervallo normale] prima dei pasti 80--130 mg/dL; dopo i pasti
+        $\le$ 180 mg/dL (dal testo del progetto).
+  \item[Limiti di plausibilità] valori oltre i quali una rilevazione è
+        considerata un errore di inserimento: 20 e 600 mg/dL \ip{I1}.
+  \item[Terapia antidiabetica] terapia prescritta dal diabetologo nel sistema
+        (insulina o antidiabetici orali).
+  \item[Terapia concomitante] terapia per altri disturbi, non prescritta nel
+        sistema, segnalata dal paziente.
+  \item[Assunzione] registrazione da parte del paziente di una dose di un
+        farmaco della terapia antidiabetica.
+  \item[Medico di riferimento] diabetologo assegnato a un paziente, destinatario
+        delle sue e-mail e degli alert.
+  \item[Giorno non conforme] giorno in cui le assunzioni registrate non
+        corrispondono alla terapia attiva (vedi RS-15).
+\end{description}
+
+%=====================================================================
+\section{Requisiti funzionali}
+%=====================================================================
+
+\subsection{Accesso}
+
+\begin{itemize}
+  \item \textbf{RU-1}: Pazienti, diabetologi e responsabili del servizio possono
+        autenticarsi per accedere alle funzioni del proprio ruolo.
+  \item \textbf{RS-1.1} (deriva da RU-1):
+  \begin{itemize}
+    \item \campo{Nome} Autenticazione utente
+    \item \campo{Attori} Paziente, Diabetologo, Responsabile
+    \item \campo{Attivazione} su richiesta dell'utente
+    \item \campo{Precondizioni} nessuna
+    \item \campo{Input} codice fiscale (identificativo), password
+    \item \campo{Regole}
+    \begin{itemize}
+      \item entrambi i campi sono obbligatori;
+      \item il codice fiscale deve corrispondere a un utente registrato e la
+            password a quella associata;
+      \item l'account non deve essere bloccato;
+      \item dopo 5 tentativi falliti consecutivi l'account si blocca per
+            15 minuti \ip{I2};
+      \item al primo accesso l'utente deve sostituire la password temporanea.
+    \end{itemize}
+    \item \campo{Output} schermata principale del ruolo dell'utente
+    \item \campo{Postcondizioni} utente autenticato; accesso alle sole funzioni del
+          suo ruolo
+    \item \campo{Errori}
+    \begin{itemize}
+      \item campo vuoto $\rightarrow$ ``Inserire codice fiscale e password'';
+      \item credenziali errate $\rightarrow$ ``Codice fiscale o password errati''
+            (non si indica quale dei due);
+      \item account bloccato $\rightarrow$ ``Account bloccato, riprovare tra 15 minuti''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\subsection{Funzioni del paziente}
+
+\begin{itemize}
+  \item \textbf{RU-2}: Il paziente può registrare le rilevazioni giornaliere di
+        glicemia, prima e dopo ogni pasto.
+  \item \textbf{RS-2.1} (deriva da RU-2):
+  \begin{itemize}
+    \item \campo{Nome} Registrazione rilevazione glicemica
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato
+    \item \campo{Input}
+    \begin{itemize}
+      \item valore della glicemia, numero intero in mg/dL (obbligatorio);
+      \item pasto: colazione, pranzo, cena (obbligatorio) \ip{I3};
+      \item momento: prima del pasto, dopo il pasto (obbligatorio);
+      \item data e ora (facoltative).
+    \end{itemize}
+    \item \campo{Regole}
+    \begin{itemize}
+      \item il valore deve essere compreso nei limiti di plausibilità (20--600 mg/dL);
+      \item se data e ora non sono indicate, si usano quelle correnti;
+      \item data e ora non possono essere successive al momento dell'inserimento
+            né precedenti di oltre 7 giorni \ip{I4};
+      \item per ogni giorno è ammessa una sola rilevazione per ogni coppia
+            pasto/momento;
+      \item un valore fuori dall'intervallo normale \textbf{viene comunque
+            salvato}, marcato come ``fuori soglia'', e attiva RS-16.1.
+    \end{itemize}
+    \item \campo{Output} conferma ``Rilevazione salvata''; se fuori soglia, avviso al
+          paziente che il valore è fuori dall'intervallo normale
+    \item \campo{Postcondizioni} rilevazione memorizzata e associata al paziente
+    \item \campo{Errori}
+    \begin{itemize}
+      \item valore, pasto o momento mancanti $\rightarrow$ ``Compilare tutti i campi obbligatori'';
+      \item valore fuori dai limiti di plausibilità $\rightarrow$ ``Valore non valido (20--600 mg/dL)'';
+      \item data futura $\rightarrow$ ``La data non può essere nel futuro'';
+      \item data oltre 7 giorni fa $\rightarrow$ ``Si possono inserire rilevazioni degli ultimi 7 giorni'';
+      \item rilevazione già presente $\rightarrow$ ``Esiste già una rilevazione per questo pasto e momento''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-3}: Il paziente può segnalare i sintomi avvertiti, indicando il
+        periodo in cui si sono presentati.
+  \item \textbf{RS-3.1} (deriva da RU-3):
+  \begin{itemize}
+    \item \campo{Nome} Segnalazione sintomo
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato
+    \item \campo{Input} descrizione del sintomo (testo, max 300 caratteri,
+          obbligatoria); data di inizio (obbligatoria); data di fine (facoltativa,
+          assente se il sintomo è ancora in corso)
+    \item \campo{Regole}
+    \begin{itemize}
+      \item la data di inizio non può essere futura;
+      \item la data di fine, se presente, non può precedere la data di inizio né essere futura.
+    \end{itemize}
+    \item \campo{Output} conferma ``Sintomo registrato''
+    \item \campo{Postcondizioni} sintomo memorizzato e visibile ai diabetologi
+    \item \campo{Errori}
+    \begin{itemize}
+      \item descrizione o data di inizio mancanti $\rightarrow$ ``Compilare i campi obbligatori'';
+      \item data futura $\rightarrow$ ``La data non può essere nel futuro'';
+      \item fine precedente all'inizio $\rightarrow$ ``La data di fine deve seguire quella di inizio''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-4}: Il paziente può segnalare patologie concomitanti, indicando
+        il periodo.
+  \item \textbf{RS-4.1} (deriva da RU-4):
+  \begin{itemize}
+    \item \campo{Nome} Segnalazione patologia concomitante
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato
+    \item \campo{Input} nome della patologia (obbligatorio); data di inizio
+          (obbligatoria); data di fine (facoltativa); note (facoltative, max 300 caratteri)
+    \item \campo{Regole} stesse regole sulle date di RS-3.1
+    \item \campo{Output} conferma ``Patologia registrata''
+    \item \campo{Postcondizioni} patologia memorizzata e visibile ai diabetologi
+    \item \campo{Errori} come RS-3.1 (campi obbligatori, data futura, fine precedente all'inizio)
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-5}: Il paziente può segnalare terapie concomitanti (non
+        prescritte nel servizio), indicando il periodo.
+  \item \textbf{RS-5.1} (deriva da RU-5):
+  \begin{itemize}
+    \item \campo{Nome} Segnalazione terapia concomitante
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato
+    \item \campo{Input} nome del farmaco (obbligatorio); posologia (testo libero,
+          obbligatoria); motivo (facoltativo); data di inizio (obbligatoria);
+          data di fine (facoltativa)
+    \item \campo{Regole}
+    \begin{itemize}
+      \item stesse regole sulle date di RS-3.1;
+      \item la terapia \textbf{non} viene confrontata con le prescrizioni né
+            considerata nella verifica di coerenza (RS-15.1).
+    \end{itemize}
+    \item \campo{Output} conferma ``Terapia concomitante registrata''
+    \item \campo{Postcondizioni} terapia memorizzata e visibile ai diabetologi
+    \item \campo{Errori} campi obbligatori mancanti; errori sulle date come RS-3.1
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-6}: Il paziente può registrare le assunzioni di insulina e
+        antidiabetici orali prescritti dal diabetologo.
+  \item \textbf{RS-6.1} (deriva da RU-6):
+  \begin{itemize}
+    \item \campo{Nome} Registrazione assunzione
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato; il paziente ha almeno una
+          terapia antidiabetica attiva
+    \item \campo{Input}
+    \begin{itemize}
+      \item farmaco, scelto dall'elenco dei farmaci delle terapie attive (obbligatorio);
+      \item quantità assunta, numero nell'unità della prescrizione (obbligatoria);
+      \item data e ora (facoltative).
+    \end{itemize}
+    \item \campo{Regole}
+    \begin{itemize}
+      \item la quantità deve essere maggiore di 0;
+      \item se data e ora non sono indicate, si usano quelle correnti;
+      \item data e ora non possono essere future né precedenti di oltre 7 giorni \ip{I4};
+      \item la data deve rientrare nel periodo di validità della terapia;
+      \item una quantità diversa da quella prescritta viene \textbf{accettata} e
+            considerata da RS-15.1.
+    \end{itemize}
+    \item \campo{Output} conferma ``Assunzione registrata''
+    \item \campo{Postcondizioni} assunzione memorizzata e collegata alla terapia
+    \item \campo{Errori}
+    \begin{itemize}
+      \item farmaco o quantità mancanti $\rightarrow$ ``Compilare i campi obbligatori'';
+      \item quantità $\le 0$ $\rightarrow$ ``Inserire una quantità maggiore di 0'';
+      \item data futura $\rightarrow$ ``La data non può essere nel futuro'';
+      \item data fuori dal periodo della terapia $\rightarrow$ ``La terapia non è valida in questa data''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-7}: Il paziente può inviare e-mail al proprio medico di
+        riferimento per richieste e domande.
+  \item \textbf{RS-7.1} (deriva da RU-7):
+  \begin{itemize}
+    \item \campo{Nome} Invio e-mail al medico di riferimento
+    \item \campo{Attori} Paziente; Servizio di posta (secondario)
+    \item \campo{Attivazione} su richiesta del paziente
+    \item \campo{Precondizioni} paziente autenticato
+    \item \campo{Input} oggetto (max 100 caratteri); testo (max 2000 caratteri)
+    \item \campo{Regole}
+    \begin{itemize}
+      \item il destinatario è sempre il medico di riferimento del paziente e
+            non è modificabile;
+      \item il mittente riporta nome, cognome e codice fiscale del paziente;
+      \item il messaggio viene conservato nello storico del paziente.
+    \end{itemize}
+    \item \campo{Output} conferma ``Messaggio inviato''
+    \item \campo{Postcondizioni} e-mail consegnata al servizio di posta; messaggio memorizzato
+    \item \campo{Errori}
+    \begin{itemize}
+      \item oggetto o testo vuoti $\rightarrow$ ``Compilare oggetto e testo'';
+      \item lunghezza superata $\rightarrow$ ``Testo troppo lungo'';
+      \item servizio di posta non raggiungibile $\rightarrow$ ``Invio non riuscito, riprovare più tardi''.
+    \end{itemize}
+    \item \campo{Priorità} Should
+  \end{itemize}
+\end{itemize}
+
+\subsection{Funzioni del diabetologo}
+
+\paragraph{Regola comune a RS-8 -- RS-12.} Ogni diabetologo può consultare e
+aggiornare i dati di \emph{qualsiasi} paziente, non solo di quelli di cui è
+medico di riferimento (RU-13). Ogni modifica viene tracciata (RS-17.1).
+
+\begin{itemize}
+  \item \textbf{RU-8}: Il diabetologo può prescrivere una terapia a un paziente.
+  \item \textbf{RS-8.1} (deriva da RU-8):
+  \begin{itemize}
+    \item \campo{Nome} Prescrizione terapia
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato
+    \item \campo{Input}
+    \begin{itemize}
+      \item paziente, scelto dall'elenco dei pazienti (obbligatorio);
+      \item farmaco (obbligatorio);
+      \item numero di assunzioni giornaliere, intero (obbligatorio);
+      \item quantità per assunzione con unità di misura (obbligatoria);
+      \item indicazioni, testo (facoltativo, es. ``dopo i pasti'');
+      \item data di inizio (obbligatoria); data di fine (facoltativa).
+    \end{itemize}
+    \item \campo{Regole}
+    \begin{itemize}
+      \item assunzioni giornaliere tra 1 e 6 \ip{I5}; quantità maggiore di 0;
+      \item la data di inizio non può essere passata; la fine, se presente, segue l'inizio;
+      \item il paziente non può avere un'altra terapia attiva con lo stesso farmaco
+            nello stesso periodo.
+    \end{itemize}
+    \item \campo{Output} conferma ``Terapia prescritta''
+    \item \campo{Postcondizioni} terapia attiva dalla data di inizio, visibile al
+          paziente; registrato il diabetologo autore
+    \item \campo{Errori}
+    \begin{itemize}
+      \item campi obbligatori mancanti $\rightarrow$ ``Compilare i campi obbligatori'';
+      \item valori non validi $\rightarrow$ ``Numero di assunzioni o quantità non validi'';
+      \item date incoerenti $\rightarrow$ ``Date non valide'';
+      \item terapia duplicata $\rightarrow$ ``Esiste già una terapia attiva con questo farmaco''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-9}: Il diabetologo può modificare o sospendere una terapia in
+        base all'evoluzione del paziente.
+  \item \textbf{RS-9.1} (deriva da RU-9):
+  \begin{itemize}
+    \item \campo{Nome} Modifica terapia
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato; il paziente ha almeno una terapia attiva
+    \item \campo{Input} terapia da modificare (scelta tra le attive del paziente);
+          nuovi valori di assunzioni giornaliere, quantità, indicazioni e data di
+          fine, oppure richiesta di sospensione; data da cui vale la modifica
+    \item \campo{Regole}
+    \begin{itemize}
+      \item la terapia precedente non viene cancellata: si chiude con data di fine
+            pari al giorno precedente alla modifica e resta nello storico;
+      \item la nuova versione è attiva dalla data indicata, che non può essere passata;
+      \item stesse regole sui valori di RS-8.1.
+    \end{itemize}
+    \item \campo{Output} conferma ``Terapia aggiornata''
+    \item \campo{Postcondizioni} nuova versione attiva; versione precedente nello
+          storico; registrato il diabetologo autore
+    \item \campo{Errori} come RS-8.1; data di validità passata $\rightarrow$
+          ``La modifica non può valere per date passate''
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-10}: Il diabetologo può consultare i dati di un paziente.
+  \item \textbf{RS-10.1} (deriva da RU-10):
+  \begin{itemize}
+    \item \campo{Nome} Consultazione dati paziente
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato
+    \item \campo{Input} paziente, scelto dall'elenco o cercato per nome, cognome o codice fiscale
+    \item \campo{Regole} sono mostrati: dati anagrafici, medico di riferimento,
+          informazioni cliniche (RS-12.1), terapie attive e passate, rilevazioni,
+          assunzioni, sintomi, patologie e terapie concomitanti; le rilevazioni
+          fuori soglia sono evidenziate
+    \item \campo{Output} scheda del paziente; le sezioni senza dati riportano ``Nessun dato''
+    \item \campo{Postcondizioni} nessuna
+    \item \campo{Errori} ricerca senza risultati $\rightarrow$ ``Nessun paziente trovato''
+    \item \campo{Priorità} Must
+  \end{itemize}
+  \item \textbf{RS-10.2} (deriva da RU-10):
+  \begin{itemize}
+    \item \campo{Nome} Andamento sintetico della glicemia
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato; paziente selezionato (RS-10.1)
+    \item \campo{Input} granularità: settimanale o mensile; intervallo di date
+    \item \campo{Regole}
+    \begin{itemize}
+      \item per ogni settimana o mese: media, minimo e massimo delle rilevazioni,
+            separati per prima e dopo i pasti, e numero di rilevazioni fuori soglia;
+      \item la data di fine dell'intervallo non precede quella di inizio.
+    \end{itemize}
+    \item \campo{Output} grafico dell'andamento e tabella riepilogativa
+    \item \campo{Postcondizioni} nessuna
+    \item \campo{Errori}
+    \begin{itemize}
+      \item intervallo non valido $\rightarrow$ ``Intervallo di date non valido'';
+      \item nessuna rilevazione nell'intervallo $\rightarrow$ ``Nessuna rilevazione nel periodo''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-11}: Il diabetologo può correggere i dati inseriti per un
+        paziente.
+  \item \textbf{RS-11.1} (deriva da RU-11):
+  \begin{itemize}
+    \item \campo{Nome} Correzione dati paziente
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato; paziente selezionato
+    \item \campo{Input} dato da correggere (rilevazione, assunzione, sintomo,
+          patologia, terapia concomitante) e nuovi valori
+    \item \campo{Regole} si applicano le stesse regole di validazione
+          dell'inserimento originale; il valore precedente resta nello storico
+          delle modifiche \ip{I6}
+    \item \campo{Output} conferma ``Dato aggiornato''
+    \item \campo{Postcondizioni} dato aggiornato; registrati diabetologo autore e valore precedente
+    \item \campo{Errori} quelli del requisito di inserimento corrispondente
+    \item \campo{Priorità} Should
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-12}: Il diabetologo può aggiornare le informazioni cliniche del
+        paziente: fattori di rischio, pregresse patologie e comorbidità.
+  \item \textbf{RS-12.1} (deriva da RU-12):
+  \begin{itemize}
+    \item \campo{Nome} Aggiornamento informazioni cliniche
+    \item \campo{Attori} Diabetologo
+    \item \campo{Attivazione} su richiesta del diabetologo
+    \item \campo{Precondizioni} diabetologo autenticato; paziente selezionato
+    \item \campo{Input}
+    \begin{itemize}
+      \item fattori di rischio, scelta multipla tra: fumatore, ex-fumatore,
+            dipendenza da alcol, dipendenza da stupefacenti, obesità, altro (testo);
+      \item pregresse patologie (testo, max 500 caratteri);
+      \item comorbidità (testo, max 500 caratteri).
+    \end{itemize}
+    \item \campo{Regole}
+    \begin{itemize}
+      \item ``fumatore'' ed ``ex-fumatore'' sono mutuamente esclusivi;
+      \item se è selezionato ``altro'', il testo è obbligatorio;
+      \item i nuovi valori sostituiscono i precedenti, che restano nello storico delle modifiche.
+    \end{itemize}
+    \item \campo{Output} conferma ``Informazioni aggiornate''
+    \item \campo{Postcondizioni} informazioni aggiornate; registrato il diabetologo autore
+    \item \campo{Errori}
+    \begin{itemize}
+      \item fumatore ed ex-fumatore insieme $\rightarrow$ ``Selezione non valida'';
+      \item ``altro'' senza testo $\rightarrow$ ``Specificare il fattore di rischio'';
+      \item testo troppo lungo $\rightarrow$ ``Massimo 500 caratteri''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-13}: Ogni diabetologo può vedere e aggiornare i dati di ogni
+        paziente.
+  \item Non genera un requisito di sistema autonomo: è una regola di accesso che
+        vale per RS-8.1, RS-9.1, RS-10.1, RS-10.2, RS-11.1 e RS-12.1.
+\end{itemize}
+
+\subsection{Funzioni del responsabile del servizio}
+
+\begin{itemize}
+  \item \textbf{RU-14}: Il responsabile del servizio registra pazienti e
+        diabetologi, inserendo i dati necessari per l'autenticazione.
+  \item \textbf{RS-14.1} (deriva da RU-14):
+  \begin{itemize}
+    \item \campo{Nome} Registrazione diabetologo
+    \item \campo{Attori} Responsabile
+    \item \campo{Attivazione} su richiesta del responsabile
+    \item \campo{Precondizioni} responsabile autenticato \ip{I7}
+    \item \campo{Input} nome, cognome, codice fiscale, e-mail (tutti obbligatori)
+    \item \campo{Regole}
+    \begin{itemize}
+      \item il codice fiscale deve avere formato valido e non essere già registrato;
+      \item l'e-mail deve avere formato valido e non essere già registrata;
+      \item il sistema genera una password temporanea e la invia all'e-mail indicata.
+    \end{itemize}
+    \item \campo{Output} conferma ``Diabetologo registrato''
+    \item \campo{Postcondizioni} account creato; credenziali inviate
+    \item \campo{Errori}
+    \begin{itemize}
+      \item campi mancanti $\rightarrow$ ``Compilare tutti i campi'';
+      \item formato non valido $\rightarrow$ ``Codice fiscale o e-mail non validi'';
+      \item già registrato $\rightarrow$ ``Utente già presente''.
+    \end{itemize}
+    \item \campo{Priorità} Must
+  \end{itemize}
+  \item \textbf{RS-14.2} (deriva da RU-14):
+  \begin{itemize}
+    \item \campo{Nome} Registrazione paziente
+    \item \campo{Attori} Responsabile
+    \item \campo{Attivazione} su richiesta del responsabile
+    \item \campo{Precondizioni} responsabile autenticato; esiste almeno un diabetologo registrato
+    \item \campo{Input} nome, cognome, data di nascita, codice fiscale, e-mail,
+          medico di riferimento scelto tra i diabetologi registrati (tutti obbligatori)
+    \item \campo{Regole}
+    \begin{itemize}
+      \item stesse regole di RS-14.1 su codice fiscale, e-mail e password temporanea;
+      \item la data di nascita non può essere futura.
+    \end{itemize}
+    \item \campo{Output} conferma ``Paziente registrato''
+    \item \campo{Postcondizioni} account creato; paziente associato al medico di riferimento; credenziali inviate
+    \item \campo{Errori} come RS-14.1; data di nascita futura $\rightarrow$
+          ``Data di nascita non valida''; medico non selezionato $\rightarrow$
+          ``Selezionare il medico di riferimento''
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\subsection{Funzioni avviate dal sistema}
+
+\begin{itemize}
+  \item \textbf{RU-15}: Il sistema verifica che le assunzioni registrate dai
+        pazienti siano coerenti con le terapie prescritte.
+  \item \textbf{RS-15.1} (deriva da RU-15):
+  \begin{itemize}
+    \item \campo{Nome} Verifica giornaliera di coerenza
+    \item \campo{Attori} nessuno (risultato usato da RS-16.2 e RS-16.3)
+    \item \campo{Attivazione} ogni giorno alle 23:59, per il giorno in corso \ip{I8}
+    \item \campo{Precondizioni} il paziente ha almeno una terapia attiva in quel giorno
+    \item \campo{Input} terapie attive e assunzioni registrate nel giorno
+    \item \campo{Regole} il giorno è \emph{conforme} se, per ogni terapia attiva, il
+          numero di assunzioni registrate è uguale al numero prescritto e ogni
+          quantità è uguale a quella prescritta; altrimenti è \emph{non conforme}
+    \item \campo{Output} esito del giorno (conforme / non conforme), visibile al
+          diabetologo nella scheda del paziente
+    \item \campo{Postcondizioni} esito memorizzato
+    \item \campo{Errori} nessuno (funzione automatica senza input dell'utente)
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-16}: Il sistema invita il paziente a completare le assunzioni
+        mancanti e avvisa il medico se il paziente non segue la terapia per più di
+        3 giorni consecutivi. Il sistema segnala ai medici le glicemie oltre le soglie.
+  \item \textbf{RS-16.1} (deriva da RU-16):
+  \begin{itemize}
+    \item \campo{Nome} Segnalazione glicemia fuori soglia
+    \item \campo{Attori} Diabetologi
+    \item \campo{Attivazione} salvataggio di una rilevazione fuori dall'intervallo normale (RS-2.1)
+    \item \campo{Precondizioni} nessuna
+    \item \campo{Input} rilevazione salvata
+    \item \campo{Regole} gravità in base alla distanza dall'intervallo normale \ip{I9}:
+    \begin{itemize}
+      \item \emph{lieve} (fino a 30 mg/dL fuori) $\rightarrow$ il paziente compare
+            nell'elenco ``pazienti fuori soglia'' dei diabetologi;
+      \item \emph{moderata} (31--100 mg/dL fuori) $\rightarrow$ come sopra +
+            notifica nel sistema al medico di riferimento;
+      \item \emph{grave} (oltre 100 mg/dL fuori, o sotto 54 mg/dL) $\rightarrow$
+            come sopra + e-mail urgente al medico di riferimento.
+    \end{itemize}
+    \item \campo{Output} segnalazione secondo la gravità
+    \item \campo{Postcondizioni} segnalazione memorizzata, con stato ``da visionare''
+    \item \campo{Errori} invio e-mail non riuscito $\rightarrow$ la notifica nel
+          sistema resta comunque disponibile e l'invio viene ripetuto
+    \item \campo{Priorità} Must
+  \end{itemize}
+  \item \textbf{RS-16.2} (deriva da RU-16):
+  \begin{itemize}
+    \item \campo{Nome} Promemoria assunzioni al paziente
+    \item \campo{Attori} Paziente
+    \item \campo{Attivazione} ogni giorno alle 20:00 \ip{I8}
+    \item \campo{Precondizioni} il paziente ha almeno una terapia attiva
+    \item \campo{Input} terapie attive e assunzioni registrate nel giorno
+    \item \campo{Regole} se il numero di assunzioni registrate per una terapia è
+          inferiore a quello prescritto, il paziente riceve un promemoria
+    \item \campo{Output} notifica: ``Mancano $n$ assunzioni di \emph{farmaco}: registrale o assumile''
+    \item \campo{Postcondizioni} promemoria memorizzato
+    \item \campo{Errori} nessuno
+    \item \campo{Priorità} Must
+  \end{itemize}
+  \item \textbf{RS-16.3} (deriva da RU-16):
+  \begin{itemize}
+    \item \campo{Nome} Alert al medico per mancata aderenza
+    \item \campo{Attori} Medico di riferimento
+    \item \campo{Attivazione} dopo ogni verifica giornaliera (RS-15.1)
+    \item \campo{Precondizioni} nessuna
+    \item \campo{Input} esiti delle verifiche degli ultimi giorni
+    \item \campo{Regole}
+    \begin{itemize}
+      \item se il paziente ha più di 3 giorni consecutivi non conformi (cioè 4),
+            il medico di riferimento riceve un alert;
+      \item l'alert non viene ripetuto finché il paziente non torna conforme per almeno un giorno.
+    \end{itemize}
+    \item \campo{Output} notifica nel sistema ed e-mail al medico di riferimento
+    \item \campo{Postcondizioni} alert memorizzato con stato ``da visionare''
+    \item \campo{Errori} come RS-16.1
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{RU-17}: Il sistema tiene traccia di quale diabetologo ha effettuato
+        le varie operazioni.
+  \item \textbf{RS-17.1} (deriva da RU-17):
+  \begin{itemize}
+    \item \campo{Nome} Registro operazioni dei diabetologi
+    \item \campo{Attori} Diabetologi
+    \item \campo{Attivazione} ogni operazione di scrittura di un diabetologo
+          (RS-8.1, RS-9.1, RS-11.1, RS-12.1)
+    \item \campo{Precondizioni} nessuna
+    \item \campo{Regole}
+    \begin{itemize}
+      \item per ogni operazione si registrano diabetologo, data e ora, tipo di
+            operazione, paziente coinvolto e, per le modifiche, il valore precedente;
+      \item il registro non è modificabile né cancellabile da nessun utente;
+      \item accanto a ogni terapia e informazione clinica è mostrato l'ultimo autore.
+    \end{itemize}
+    \item \campo{Output} storico delle operazioni consultabile nella scheda del paziente
+    \item \campo{Postcondizioni} operazione registrata
+    \item \campo{Errori} se la registrazione fallisce, l'operazione principale viene annullata
+    \item \campo{Priorità} Must
+  \end{itemize}
+\end{itemize}
+
+%=====================================================================
+\section{Requisiti non funzionali}
+%=====================================================================
+
+\subsection{Di prodotto}
+\begin{itemize}
+  \item \textbf{RNF-1 Sicurezza}: le password sono memorizzate in forma cifrata
+        (hash); devono avere almeno 8 caratteri, con lettere e numeri.
+  \item \textbf{RNF-2 Controllo accessi}: ogni utente accede solo alle funzioni del
+        proprio ruolo; un paziente vede solo i propri dati.
+  \item \textbf{RNF-3 Riservatezza}: le comunicazioni tra client e server sono cifrate.
+  \item \textbf{RNF-4 Prestazioni}: il salvataggio di un dato si completa entro 2 secondi;
+        il grafico dell'andamento di un anno viene mostrato entro 5 secondi.
+  \item \textbf{RNF-5 Usabilità}: un paziente registra una rilevazione in al più 3 passaggi.
+  \item \textbf{RNF-6 Affidabilità}: backup giornaliero dei dati; nessun dato
+        clinico viene cancellato fisicamente.
+\end{itemize}
+
+\subsection{Di processo}
+\begin{itemize}
+  \item \textbf{RNF-7}: il sistema è sviluppato in Java, con dati in un database relazionale.
+  \item \textbf{RNF-8}: le classi della logica applicativa hanno test JUnit.
+\end{itemize}
+
+\subsection{Esterni}
+\begin{itemize}
+  \item \textbf{RNF-9 Legale}: il trattamento dei dati sanitari rispetta il GDPR.
+\end{itemize}
+
+%=====================================================================
+\section{Ipotesi e domande per il committente}
+%=====================================================================
+\begin{description}
+  \item[I1] Limiti di plausibilità della glicemia 20--600 mg/dL: da confermare.
+  \item[I2] Blocco dopo 5 tentativi per 15 minuti: da confermare.
+  \item[I3] Tre pasti al giorno (colazione, pranzo, cena): servono anche spuntini?
+  \item[I4] Si possono inserire dati degli ultimi 7 giorni: il limite è corretto?
+  \item[I5] Massimo 6 assunzioni giornaliere per terapia: da confermare.
+  \item[I6] Il diabetologo può correggere dati inseriti dal paziente? Il paziente
+        può correggere i propri?
+  \item[I7] I responsabili accedono al sistema con autenticazione. Chi crea il loro account?
+  \item[I8] Orari del promemoria (20:00) e della verifica (23:59): da concordare.
+  \item[I9] Livelli di gravità e modalità di segnalazione delle glicemie fuori
+        soglia: il testo non li definisce. ``Oltre le soglie'' comprende anche i
+        valori troppo bassi? ``Ai medici'' significa a tutti o solo al medico di riferimento?
+  \item[I10] ``Non segue le prescrizioni'' è valutato solo sulle assunzioni
+        registrate: il sistema non può sapere se il paziente ha assunto il farmaco
+        senza registrarlo.
+\end{description}
+
+\end{document}

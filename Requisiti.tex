@@ -1,0 +1,236 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{hyperref}
+
+
+\title{Requisiti per il progetto}
+
+\begin{document}
+\maketitle
+
+\section{Requisiti utente e di sistema}
+
+\begin{itemize}
+    \item \textbf{RU-1}: Il paziente/medico può autenticarsi;
+    \item \textbf{RS-1}:
+    \begin{itemize}
+        \item \texttt{Nome}: Autenticazione paziente
+        \item \texttt{Attore}: Paziente o Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Nessuna
+        \item \texttt{input}: Nome utente paziente o medico (\textit{Codice fiscale}), Password paziente o medico
+        \item \texttt{Regole}: Identificativo  e password devono essere presenti e corrispondere all' utente registrato.
+        \item \texttt{Output}: Accesso al software, messaggio che conferma l'accesso
+        \item \texttt{Postcondizioni}: Paziente autenticato $\rightarrow$ operazioni paziente, Medico autenticato $\rightarrow$ operazioni medico
+        \item \texttt{Errori}: Password o identificativo errato $\rightarrow$ Notifica di dati errati (\textit{"Codice fiscale o password errata"})
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-2}: Il paziente può salvare le rilevazioni giornaliere di glicemia;
+    \item \textbf{RS-2}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento e Salvataggio rilevazioni glicemia
+        \item \texttt{Attore}: Paziente
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Paziente autenticato
+        \item \texttt{input}: Livello di glicemia in $\text{mg/dL}$, Data e ora (facoltative), momento della rilevazione (\textit{ad es. prima del pasto, dopo del pasto})
+        \item \texttt{Regole}: Obbligo di inserimento livello di glicemia, valore di glicemia deve essere intorno ad un range consono, data e ora non possono essere maggiori della data odierna
+        \item \texttt{Output}: Notifica di rilevazione salvata correttamente
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Campo vuoto (\textit{Valore non inserito}) $\rightarrow$ Impossibile salvare la rilevazione, livello di glicemia superiore o inferiore al valore massimo/minimo $\rightarrow$ Impossibile salvare la rilevazione, data e ora maggiori della data odierna $\rightarrow$ Campo vuoto, data e ora mancante $\rightarrow$ Data odierna
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-3}: Il paziente può aggiungere eventuali sintomi
+    \item \textbf{RS-3}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento e salvataggio di eventuali sintomi
+        \item \texttt{Attore}: Paziente
+        \item \texttt{Attivazione}: nessuna
+        \item \texttt{Precondizioni}: Paziente autenticato
+        \item \texttt{input}: Descrizione del sintomo, data, ora e durata (durata facoltativa) in cui il sintomo si è presentato
+        \item \texttt{Regole}: Obbligo della descrizione del sintomo
+        \item \texttt{Output}: Notifica di inserimento del sintomo salvata correttamente
+        \item \texttt{Postcondizioni}: Notifica salvata permanentemente
+        \item \texttt{Errori}: Descrizione omessa $\rightarrow$ Impossibile registrare il sintomo, Data e ora > data odierna $\rightarrow$ data corrente
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-4}: Il paziente può aggiungere le assunzioni di insulina e/o farmaci prescritti dal medico
+    \item \textbf{RS-4}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento e salvataggio assunzioni di farmaci e/o insulina
+        \item \texttt{Attore}: Paziente
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Paziente autenticato
+        \item \texttt{input}: Quantità e dosaggi di insulina/farmaci, data e ora assunzione
+        \item \texttt{Regole}: I farmaci devono essere presenti nella prescrizione da parte del medico
+        \item \texttt{Output}: Inserimento e salvataggio delle assunzioni di farmaci e/o insulina
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Quantità e dosaggi omessi $\rightarrow$ Impossibile registrare i dati, data e ora > data odierna $\rightarrow$ data corrente
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-5}: Il paziente può aggiungere sintomi, patologie e/o terapie concomitanti
+    \item \textbf{RS-5}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento e salvataggio sintomi, patologie e/o terapie concomitanti
+        \item \texttt{Attore}: Paziente
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Paziente autenticato
+        \item \texttt{input}: Descrizione del sintomo, o patologia o terapia con annesse data e ora se terapia, inserimento di farmaci, quantità e dosaggi
+        \item \texttt{Regole}: La terapia deve contenere le quantità e i dosaggi del farmaco
+        \item \texttt{Output}: Inserimento e salvataggio del sintomo/patologia/terapia concomitante
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Descrizione vuota $\rightarrow$ Impossibile salvare, Mancanza di dosaggi e quantità per la terapia $\rightarrow$ Impossibile salvare
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-6}: Il medico deve poter specificare le terapie che i pazienti devono seguire
+    \item \textbf{RS-6}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento e salvataggio terapia da seguire per $x$ paziente
+        \item \texttt{Attore}: Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Medico autenticato
+        \item \texttt{input}: Inserimento di farmaci con quantità e dosaggi, fasce orarie di assunzione, metodologie di assunzione (\textit{Prima o dopo il pasto})
+        \item \texttt{Regole}: La terapia deve contenere tutti i dati richiesti dall'input
+        \item \texttt{Output}: Inserimento e salvataggio della terapia visualizzabile anche dal paziente $x$
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Farmaco, quantità, dosaggio, fasce oraria omessa $\rightarrow$ Impossibile salvare la terapia, paziente non registrato $\rightarrow$ Impossibile salvare la terapia
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-7}: Il medico può vedere i dati dei pazienti anche in forma sintetica
+    \item \textbf{RS-7}:
+    \begin{itemize}
+        \item \texttt{Nome}: Visualizzazione dati paziente
+        \item \texttt{Attore}: Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Medico autenticato, paziente esistente
+        \item \texttt{input}: ID paziente
+        \item \texttt{Regole}: Il paziente deve essere registrato e possedere dati (\textit{RU-2, RU-3, RU-4, RU-5})
+        \item \texttt{Output}: Grafico o tabella dei dati del paziente
+        \item \texttt{Postcondizioni}: Nessuna
+        \item \texttt{Errori}: Paziente non registrato $\rightarrow$ Impossibile visualizzare i dati
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-8}: Il medico può aggiungere o modificare la terapia a seconda dell'evoluzione dello stato del paziente
+    \item \textbf{RS-8}:
+    \begin{itemize}
+        \item \texttt{Nome}: Aggiunta o modifica terapia
+        \item \texttt{Attore}: Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Medico autenticato
+        \item \texttt{input}: Inserimento di farmaci con quantità e dosaggi, fasce orarie di assunzione, metodologie di assunzione (\textit{Prima o dopo il pasto})
+        \item \texttt{Regole}: La terapia aggiunta o modificata deve essere diversa da quella iniziale
+        \item \texttt{Output}: Aggiunta o modifica della terapia salvata, visualizzabile anche dal paziente
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Farmaco, quantità, dosaggio, fasce oraria omessa $\rightarrow$ Impossibile salvare la terapia, paziente non registrato $\rightarrow$ Impossibile salvare la terapia
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-9}: Il medico può aggiornare una breve sezione di informazioni sul paziente, contenete fattori di rischio, pregresse patologie, comorbidità presenti quali ipertensione
+    \item \textbf{RS-9}:
+    \begin{itemize}
+        \item \texttt{Nome}: Aggiornamento informazioni sul paziente
+        \item \texttt{Attore}: Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Medico autenticato
+        \item \texttt{input}: Descrizione del fattore di rischio, patologia e/o comorbidità
+        \item \texttt{Regole}: La descrizione deve essere breve
+        \item \texttt{Output}: Informazioni salvate, visualizzabili da medici e pazienti
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Descrizione omessa $\rightarrow$ Impossibile salvare 
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-10}: I responsabili del servizio inseriscono i dati iniziali di pazienti, necessari per l'autenticazione
+    \item \textbf{RS-10}:
+    \begin{itemize}
+        \item \texttt{Nome}: Inserimento credenziali pazienti e medici
+        \item \texttt{Attore}: Responsabili
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: (\textit{Ipotesi: Responsabile autenticato (?)})
+        \item \texttt{input}: Nome, cognome, data di nascita, codice fiscale del paziente e del medico
+        \item \texttt{Regole}: La data di nascita non deve essere > di quella corrente e il paziente o medico non devono essere già registrati
+        \item \texttt{Output}: Credenziali del paziente e/o medico (Codice fiscale come nome utente, password generata casualmente)
+        \item \texttt{Postcondizioni}: Dati salvati permanentemente
+        \item \texttt{Errori}: Codice fiscale inesistente $\rightarrow$ Impossibile creare account per paziente o medico, Data di nascita > data odierna $\rightarrow$ Impossibile creare account per paziente o medico, medico o paziente già registrati $\rightarrow$ Notifica e impossibilità di registrazione
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-11}: Il paziente può inviare email per richieste e domande varie
+    \item \textbf{RS-11}:
+    \begin{itemize}
+        \item \texttt{Nome}: Comunicazione tramite email da parte del paziente
+        \item \texttt{Attore}: Paziente
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: (\textit{Ipotesi: Paziente autenticato?})
+        \item \texttt{input}: Email, Oggetto, testo
+        \item \texttt{Regole}: Email deve essere associata a quella di un medico
+        \item \texttt{Output}: Notifica di invio email 
+        \item \texttt{Postcondizioni}: Email ricevuta dal medico, visualizzabile dalla sua casella postale
+        \item \texttt{Errori}: Email non esistente o non associata ad un medico registrato $\rightarrow$ Impossibilità di inviare l'email
+        \item \texttt{Priorità}: Should
+    \end{itemize}
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{RU-12}: Ogni medico può vedere e aggiornare i dati di ogni paziente
+    \item \textbf{RS-12}:
+    \begin{itemize}
+        \item \texttt{Nome}: Visualizzazione e aggiornamento dati pazienti
+        \item \texttt{Attore}: Medico
+        \item \texttt{Attivazione}: Nessuna
+        \item \texttt{Precondizioni}: Medico autenticato
+        \item \texttt{input}: ID paziente
+        \item \texttt{Regole}: Il paziente deve essere registrato
+        \item \texttt{Output}: Tabella dati del paziente
+        \item \texttt{Postcondizioni}: Nessuna
+        \item \texttt{Errori}: Paziente non registrato $\rightarrow$ Impossibile visualizzare dati paziente
+        \item \texttt{Priorità}: Must
+    \end{itemize}
+\end{itemize}
+
+
+\section{Domande aperte}
+
+\begin{itemize}
+    \item \textbf{RU-2}: Definire il range per l'inserimento del livello di glicemia (\textit{ad esempio da $x$ a $y$})
+    \item \textbf{RU-9}: Definire la lunghezza della descrizione (\textit{ad esempio max 200 char})
+\end{itemize}
+\end{document}

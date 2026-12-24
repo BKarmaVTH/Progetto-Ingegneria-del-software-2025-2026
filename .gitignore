@@ -1,0 +1,15 @@
+
+# Cartelle da non mostrare
+Appunti e slide/
+.github/modernize/
+
+# File generati da LaTeX
+*.aux
+*.log
+*.out
+*.toc
+
+# File java
+
+*.class
+*.java
