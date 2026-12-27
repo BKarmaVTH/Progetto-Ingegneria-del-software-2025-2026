@@ -13,3 +13,14 @@ Appunti e slide/
 
 *.class
 *.java
+
+# File temporanei LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
