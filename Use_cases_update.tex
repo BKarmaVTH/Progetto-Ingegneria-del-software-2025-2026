@@ -67,19 +67,19 @@
 \subsection{Casi d'uso relativi al responsabile}
 
 \begin{itemize}
-    \item \textbf{Inserisci dati iniziali}
+    \item \textbf{Inserimento dei dati di un nuovo utente}
     \item \textbf{ID caso d'uso: UC-001}
     \item \textbf{Attori:} Responsabile di servizio
     \item \textbf{Precondizioni:} Nessuna
     \item \textbf{Flusso:}
     \begin{enumerate}
-        \item Il responsabile inserisce i dati dell'utente
-        \item Il responsabile, se l'utente è un paziente, associa il medico di riferimento
-        \item Il sistema controlla la correttezza dei dati
+        \item Il responsabile di servizio inserisce i dati dell'utente
+        \item Il responsabile di servizio inserisce la mail del medico di riferimento, se l'utente è un paziente
+        \item Il sistema verifica la correttezza dei dati
         \item Il sistema salva i dati e applica una funzione di hash alla password
-        \item Il sistema, se l'utente è un paziente, associa il medico di riferimento
+        \item Il sistema associa l'utente, qualora quest'ultimo sia un paziente, al medico di riferimento
     \end{enumerate}
-    \item \textbf{Postcondizioni:} Salvataggio del nuovo utente nel database
+    \item \textbf{Postcondizioni:} Salvataggio del nuovo utente nella base di dati
 \end{itemize}
 
 
@@ -88,22 +88,29 @@
 \begin{itemize}
     \item \textbf{Login}
     \item \textbf{ID caso d'uso: UC-002}
-    \item \textbf{Attori:} Paziente/Medico
+    \item \textbf{Attori:} Paziente, Medico
     \item \textbf{Precondizioni:} Il paziente o il medico devono essere già presenti all'interno del database
     \item \textbf{Flusso:}
     \begin{enumerate}
-        \item Il paziente o il medico inseriscono email e password e cercano di entrare nell'applicazione
-        \item Il sistema controlla se nel database l'email e password corrispondono
+        \item Il paziente o il medico inserisce la propria email e password e seleziona la funzionalità "Login"
+        \item Il sistema riceve i dati e li confronta con quelli presenti nel database
         \item Se il sistema trova le rispettive corrispondenze, permette all'utente di entrare dandogli il ruolo corrispettivo, altrimenti non permette l'accesso all'utente e fornisce una notifica di errore
     \end{enumerate}
     \item \textbf{Flusso alternativo:}
     \begin{enumerate}
-        \item Se il sistema non trova le corrispondenze, non permette all’utente di entrare e dà una notifica di errore 
+        \item Se il sistema non trova le corrispondenze
+        \begin{enumerate}[label*=\arabic*]
+            \item Il sistema nega l'accesso all’utente fornendogli una notifica di errore
+        \end{enumerate}
+        \item Altrimenti
+        \begin{enumerate}[label*=\arabic*]
+            \item Il paziente o il medico è da ora autenticato ed ha accesso alle funzionalità relative al proprio ruolo
+        \end{enumerate}
     \end{enumerate}
     \item \textbf{Postcondizioni:}
     \begin{enumerate}
-        \item Se si riesce ad entrare, il paziente/medico è ufficialmente autenticato e ha l’accesso al proprio ruolo 
-        \item Se non si riesce ad entrare, l’utente rimane alla schermata di login e viene fatto apparire un messaggio d’errore 
+        \item In caso di successo, l'utente è ufficialmente autenticato e ha l’accesso alle funzionalità dettate dal proprio ruolo 
+        \item In caso di insuccesso, l’utente rimane alla schermata di login e gli viene fatto apparire un messaggio d’errore
     \end{enumerate}
 \end{itemize}
 
