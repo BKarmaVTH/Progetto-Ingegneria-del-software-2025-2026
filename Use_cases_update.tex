@@ -196,8 +196,8 @@
     \item \textbf{Postcondizioni:} Se i dati inseriti sono validi, il sistema li registra correttamente
     \item \textbf{Estensioni:}
     \begin{itemize}
-        \item \texttt{Modifica di una patologia:} Il paziente può aggiornare un patologia esistente
-        \item \texttt{Eliminazione di una patologia:} Il paziente può rimuovere una patologia precedentemente inserita nella giornata odierna
+        \item \texttt{Modifica di una patologia concomitante:} Il paziente può aggiornare una patologia concomitante esistente
+        \item \texttt{Eliminazione di una patologia:} Il paziente può rimuovere una patologia concomitante precedentemente inserita nella giornata odierna
     \end{itemize}
 \end{itemize}
 
@@ -241,6 +241,29 @@
 
 \end{itemize}
 
+\begin{itemize}
+    \item \textbf{Invio dell'alert al medico relativo al livello di glicemia del paziente in caso di alterazione}
+    \item \textbf{ID caso d'uso: UC-009}
+    \item \textbf{Attori:} Paziente, Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato, il paziente deve esistere nel DBMS e avere un medico di riferimento, il paziente ha appena inserito una nuova rilevazione glicemica
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il sistema valuta lo scostamento del valore di glicemia dalle soglie cliniche di riferimento
+        \item Se lo scostamento rientra nella fascia di rischio lieve
+        \begin{enumerate}[label*=\arabic*]
+            \item Il sistema invia una notifica standard al medico nella dashboard
+        \end{enumerate}
+        \item Se lo scostamento rientra nella fascia di rischio moderato
+        \begin{enumerate}[label*=\arabic*]
+            \item Il sistema invia una segnalazione evidenziata con priorità media al medico nella dashboard
+        \end{enumerate}
+        \item Se lo scostamento rientra nella fascia di rischio elevato
+        \begin{enumerate}[label*=\arabic*]
+            \item Il sistema invia una segnalazione urgente con priorità alta al medico nella dashboard
+        \end{enumerate}
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} L'alert, con relativa gravità e priorità, è stato inviato e reso visibile al medico di riferimento
+\end{itemize}
 %\begin{itemize}
 %    \item \textbf{}
 %    \item \textbf{ID caso d'uso:}
@@ -253,11 +276,30 @@
 %    \item \textbf{Postcondizioni:}
 %\end{itemize}
 
+
 \subsection{Casi d'uso relativi al Medico}
 
+
 \begin{itemize}
-    \item \textbf{Inserisci terapia per paziente}
-    \item \textbf{ID caso d'uso: UC-009}
+    \item \textbf{Visualizza terapia paziente}
+    \item \textbf{ID caso d'uso: UC-010}
+    \item \textbf{Attori:} Medico
+    \item \textbf{Precondizioni:} Il medico deve essere autenticato e il paziente deve esistere nel DBMS
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici
+        \item Il medico seleziona la funzionalità "Pazienti in carico"
+        \item Il sistema mostra l'interfaccia contenente tutti i pazienti
+        \item Il medico seleziona il paziente di cui vuole visualizzare i dati
+        \item Il sistema recupera i dati del paziente e li mostra nell'interfaccia
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Se i dati sono presenti, il sistema li rappresenta in un grafico (\textit{O tabella})
+\end{itemize}
+
+\begin{itemize}
+    \item \textbf{Inserisci terapia paziente}
+    \item \textbf{ID caso d'uso: UC-011}
     \item \textbf{Attori:} Medico
     \item \textbf{Precondizioni:} Il medico deve essere autenticato
     \item \textbf{Flusso:}
@@ -270,41 +312,6 @@
         \item Il medico conferma l'inserimento della nuova terapia
     \end{enumerate}
     \item \textbf{Postcondizioni:} Se i dati sono validi, la nuova terapia viene registrata correttamente
-\end{itemize}
-
-\begin{itemize}
-    \item \textbf{Modifica terapia esistente}
-    \item \textbf{ID caso d'uso: UC-010}
-    \item \textbf{Attori:} Medico
-    \item \textbf{Precondizioni:} Il medico deve essere autenticato, la terapia che si vuole modificare deve esistere
-    \item \textbf{Flusso:}
-    \begin{enumerate}
-        \item Il medico accede al sistema
-        \item Il sistema mostra l'interfaccia base dedicata ai medici
-        \item Il medico seleziona la sezione "Modifica terapia"
-        \item Il sistema mostra l'interfaccia contenente tutte le terapie associate al paziente
-        \item Il medico seleziona la terapia da modificare
-        \item Il medico modifica la terapia da modificare
-        \item Il medico conferma la modifica della terapia esistente
-    \end{enumerate}
-    \item \textbf{Postcondizioni:} Se i dati sono validi, la terapia modificata viene registrata correttamente sostituendo la terapia iniziale
-\end{itemize}
-
-\begin{itemize}
-    \item \textbf{Visualizza dati paziente}
-    \item \textbf{ID caso d'uso: UC-011}
-    \item \textbf{Attori:} Medico
-    \item \textbf{Precondizioni:} Il medico deve essere autenticato e il paziente deve esistere nel DBMS
-    \item \textbf{Flusso:}
-    \begin{enumerate}
-        \item Il medico accede al sistema
-        \item Il sistema mostra l'interfaccia base dedicata ai medici
-        \item Il medico seleziona la sezione "Pazienti in carico"
-        \item Il sistema mostra l'interfaccia contenente tutti i pazienti
-        \item Il medico seleziona il paziente di cui vuole visualizzare i dati
-        \item Il sistema recupera i dati del paziente e li mostra nell'interfaccia
-    \end{enumerate}
-    \item \textbf{Postcondizioni:} Se i dati sono presenti, il sistema li rappresenta in un grafico (\textit{O tabella})
 \end{itemize}
 
 \begin{itemize}
@@ -327,20 +334,55 @@
         \item \texttt{Inserimento informazioni cartella clinica:} Il medico può inserire nuove informazioni all'interno della cartella clinica del paziente
         \item \texttt{Aggiornamento informazioni cartella clinica:} Il medico può modificare le informazioni presenti all'interno della cartella clinica del paziente
     \end{itemize}
-
 \end{itemize}
 
+
 \subsection{Casi d'uso relativi a Tempo}
+
 
 \begin{itemize}
     \item \textbf{Allerta paziente per mancanza dati per completamento}
     \item \textbf{ID caso d'uso: UC-013}
-    \item \textbf{Attori:} Tempo
-    \item \textbf{Precondizioni:} Il paziente deve aver omesso dei dati di inserimento
+    \item \textbf{Attori:} Tempo, Paziente
+    \item \textbf{Precondizioni:} Il paziente ha dimenticato l'inserimento della avvenuta assunzione del farmaco 
     \item \textbf{Flusso:}
     \begin{enumerate}
-        \item Il paziente 
+        \item Il paziente accede al sistema
+        \item Il paziente non inserisce i dati dell'assunzione del farmaco nel tempo indicato
+        \item Il sistema, superato il tempo limite, manda una segnalazione al paziente coinvolto nella pagina home
+        \item Il paziente inserisce i dati dell'assunzione nell'apposita sezione
+        \item Il paziente conferma l'inserimento delle assunzioni di insulina o farmaco 
     \end{enumerate}
-    \item \textbf{Postcondizioni:}
+    \item \textbf{Postcondizioni:}Se i dati inseriti sono validi, il sistema li registra correttamente
+    \item \textbf{Flusso alternativo:}
+    \begin{enumerate}
+        \item Se il paziente non inserisce, nonostante la segnalazione inviatagli, i dati dell'assunzione del farmaco nel tempo indicato
+        \begin{enumerate}[label*=\arabic*]
+            \item Il sistema mostra a schermo, nella parte superiore, un banner di segnalazione che non impedisce il normale funzionamento dell'applicazione, ma 
+            è irrimovibile
+            \item Il paziente, una volta inseriti i dati e confermata la registrazione di questi ultimi, non avrà piu il banner di segnalazione nella parte superiore dell'applicazione
+        \end{enumerate}
+    \end{enumerate}
+
+    \item \textbf{Postcondizioni:}Se i dati inseriti sono validi, il sistema li registra correttamente
+\end{itemize}
+
+
+\begin{itemize}
+    \item \textbf{Allerta medico coerenza terapia}
+    \item \textbf{ID caso d'uso: UC-014}
+    \item \textbf{Attori: Tempo, Medico}
+    \item \textbf{Precondizioni:}
+        \begin{enumerate}
+            \item Il medico deve essere autenticato
+            \item Il paziente deve essere presente nel database del sistema
+            \item Il paziente deve aver seguito una terapia errata per almeno per 3 giorni consecutivi
+        \end{enumerate}
+    \item \textbf{Flusso:}
+    \begin{enumerate}
+        \item Il medico accede al sistema
+        \item Il sistema mostra l'interfaccia base dedicata ai medici, mostrando nella lista dei pazienti un banner di segnalazione associato al paziente coinvolto
+    \end{enumerate}
+    \item \textbf{Postcondizioni:} Il medico ha ricevuto l'alert per quanto riguarda il paziente coinvolto
 \end{itemize}
 \end{document}
