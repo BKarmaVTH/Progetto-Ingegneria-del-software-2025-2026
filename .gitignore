@@ -11,8 +11,7 @@ Appunti e slide/
 
 # File java
 
-*.class
-*.java
+
 
 # File temporanei LaTeX
 *.aux
@@ -24,3 +23,5 @@ Appunti e slide/
 *.out
 *.synctex.gz
 *.toc
+*.tex
+*.pdf
