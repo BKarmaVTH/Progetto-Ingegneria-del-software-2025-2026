@@ -1,6 +1,7 @@
 package model;
 
 public class Medico extends Utente{
+
     private String email;
 
     // Costruttore
