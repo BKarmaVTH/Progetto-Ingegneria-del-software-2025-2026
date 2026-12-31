@@ -16,6 +16,8 @@ public class RilevazioneGlicemia extends Registrazione{
     // Rilevazione per database
     public RilevazioneGlicemia(String ID, Paziente paziente, LocalDate dataOra, String valore, MomentoPasto momento){
         super(ID, paziente, dataOra);
+
+        // Mancano tutte le verifiche del completamento campi (vedi Classe Segnalazione)
         this.valore = valore;
         this.momento = momento;
     }

@@ -16,6 +16,8 @@ public class Assunzione extends Registrazione{
 
     public Assunzione(String ID, Paziente paziente, LocalDate dataOra, TipoAssunzione tipo, MomentoPasto momento, String farmaco, String quantita){
         super(ID, paziente, dataOra);
+
+        // Mancano tutte le verifiche del completamento campi (vedi Classe Segnalazione)
         this.tipo = tipo;
         this.momento = momento;
         this.farmaco = farmaco;
