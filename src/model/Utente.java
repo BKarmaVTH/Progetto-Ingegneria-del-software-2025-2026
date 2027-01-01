@@ -27,7 +27,7 @@ public abstract class Utente {
         return this.ID;
     }
     public String getNomeCompleto(){
-        return getNome() + getCognome();
+        return getNome() + " " + getCognome();
     }
 
     // Metodo da implementare su "service"
